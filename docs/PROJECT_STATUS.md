@@ -1,6 +1,10 @@
 # Project status
 
-[Launcher 1.7.3](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.3/VIctory-Bogdy-Launcher.exe) · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) · [Installation](../README.md) · [Instalación](../README.es.md)
+<!-- PENDIENTE: estado de preparación de V2.5.0 (sin publicar). Al publicar, sustituir esta cabecera por el estado real y confirmar los enlaces. -->
+[Launcher 1.8.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.8.0/VIctory-Bogdy-Launcher.exe) · [V2.5.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.5.0) · [Release notes](releases/v2.5.0.en.md) · [Notas de versión](releases/v2.5.0.es.md) · [Installation](../README.md) · [Instalación](../README.es.md)
+
+**V2.5.0 and launcher 1.8.0 (prepared, not published).** Texts ready; publication waits for the final test (trees while driving, F9/F10, real launcher) and the maintainer's go-ahead. The current published versions remain launcher 1.7.3 and V2.4.0 until then. Not tested: a real 8 GB card, NVIDIA, Intel, XeSS upscaling in V2.5 gameplay, the new launcher design on screen. Issue 14 (far trees while driving) is under investigation. The only measurement so far (2026-12-16, RX 9060 XT 16 GB, one run per variant, scenes not identical) is indicative, not proof: V2.4 23.9 FPS and 19.5 hitches per minute; V2.5 base 41.1 and 2.9; V2.5 configuration B 33.8 and 3.4, longest hitch 94 ms. See [release notes](releases/v2.5.0.en.md) and [environment variables](environment-variables.md).
+
 
 The launcher downloads portable PowerShell 7 from GTAHub if needed. V2.4.0 includes Intel XeSS, XeSS-FG, XeLL, AMD FSR, SDL3 and Direct3D 12. Before preparation or play it checks all eight DLLs by SHA-256. Missing or damaged files are restored from the verified ZIP, which is downloaded again if necessary. Windows may request permission to install Visual C++ x64.
 
