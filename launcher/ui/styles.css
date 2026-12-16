@@ -47,7 +47,7 @@ button:disabled { cursor: not-allowed; }
   padding-left: 16px; background: #0a0710; border-bottom: 1px solid var(--hairline); }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 11px; font-weight: 600; letter-spacing: .26em; color: var(--ivory); }
 .brand em { font-style: normal; color: var(--muted); margin-left: 8px; }
-.vi-mark { display: block; width: 26px; height: 26px; object-fit: cover; border-radius: 5px; pointer-events: none;
+.vi-mark { display: block; width: 26px; height: 26px; object-fit: contain; border-radius: 5px; pointer-events: none;
   filter: drop-shadow(0 0 6px rgba(255, 61, 154, .35)); }
 .win-buttons { display: flex; height: 100%; }
 .win-buttons button { width: 46px; height: 100%; border: 0; background: transparent;
@@ -88,7 +88,7 @@ main { flex: 1; min-width: 0; overflow: auto; padding: 28px 34px 40px; }
 /* Hero */
 #view-play { max-width: var(--wide); }
 .hero { display: flex; align-items: center; gap: 22px; margin: 6px 0 24px; }
-.hero-logo { flex: none; display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 14px; pointer-events: none;
+.hero-logo { flex: none; display: block; width: 96px; height: 96px; object-fit: contain; border-radius: 14px; pointer-events: none;
   border: 1px solid var(--gold-deep); background: #000;
   box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px var(--hairline), 0 8px 26px rgba(255, 61, 154, .18); }
 .hero-copy { min-width: 0; }
@@ -379,8 +379,8 @@ main > #prep { position: sticky; top: 0; z-index: 8; margin: 0 0 16px; padding: 
 
 /* Gold rims, as on the logo. */
 .play:not(:disabled), dialog button.primary { border-color: #ffd475; }
-.hero-logo { box-shadow: 0 0 34px rgba(255, 61, 154, .45), 0 0 0 1px rgba(255, 212, 117, .55); }
-.vi-mark { filter: drop-shadow(0 0 6px rgba(255, 61, 154, .6)); }
+.hero-logo { box-shadow: 0 0 34px rgba(255, 32, 32, .40), 0 0 0 1px rgba(200, 204, 210, .55); }
+.vi-mark { filter: drop-shadow(0 0 6px rgba(255, 32, 32, .6)); }
 .titlebar { border-bottom-color: rgba(255, 212, 117, .35); }
 
 /* Game menu (F10) options of the Play page. */
