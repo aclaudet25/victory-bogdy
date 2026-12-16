@@ -374,27 +374,28 @@
               <input type="range" id="texture-room" min="50" max="97" step="1"><span class="value" id="texture-room-v"></span></div>
             <div class="field" id="texture-reserve-field"><label data-i18n="settings.reserve">Reserva de VRAM (MiB)</label>
               <input type="range" id="texture-reserve" min="0" max="8192" step="256"><span class="value" id="texture-reserve-v"></span></div>
-            <div id="mem-panel" hidden>
-              <h4 class="mem-title" data-i18n="mem.title">Memoria (VRAM y RAM)</h4>
-              <p class="muted small" id="mem-card"></p>
-          <p class="muted small" id="mem-tier" hidden></p>
-              <label class="switch"><input type="checkbox" id="mem-vram-auto"><span></span><b data-i18n="mem.auto">VRAM automática (la que decide el juego; recomendado)</b></label>
-              <div class="field"><label data-i18n="mem.vram">Objetivo de VRAM (% de la memoria de la tarjeta que puede usar el juego)</label>
-                <input type="range" id="mem-vram" min="50" max="95" step="1"><span class="value" id="mem-vram-v"></span></div>
-              <p class="small mem-warn" id="mem-vram-warn" data-i18n="mem.risk" hidden>Por encima del 88 % la tarjeta puede quedarse sin memoria: riesgo de cuelgue del juego o de la gráfica (pantalla negra, reinicio del controlador). Úsalo bajo tu responsabilidad.</p>
-              <div class="field"><label data-i18n="mem.kept">Texturas finas guardadas (MB; 0 = automático, 1024)</label>
-                <input type="number" id="mem-kept" min="0" max="4096" step="128" inputmode="numeric"></div>
-              <div class="field"><label data-i18n="mem.stream">Presupuesto de streaming (MB; 0 = el del juego, solo puede bajarlo)</label>
-                <input type="number" id="mem-stream" min="0" max="16000" step="250" inputmode="numeric"></div>
-              <div class="field"><label data-i18n="mem.inflate">RAM para datos de streaming descomprimidos (MB; 0 = automático según tu RAM)</label>
-                <input type="number" id="mem-inflate" min="0" max="2048" step="128" inputmode="numeric"></div>
-              <p class="muted small" data-i18n="mem.note">Se aplican al pulsar JUGAR en V2.2 y posteriores. Valores fuera de rango no se guardan.</p>
-              <button class="ghost" id="mem-reset" data-i18n="mem.reset">Restablecer memoria</button>
-            </div>
             <label class="switch" id="rt-switch" style="margin-top:14px"><input type="checkbox" id="ray-tracing"><span></span><b data-i18n="s.rt">Ray tracing</b></label>
             <p class="muted small" id="rt-note" data-i18n="settings.rtnote">Más calidad de luz, sombras y reflejos; cuesta unos 5 FPS. La primera vez prepara sus shaders.</p>
             <p class="muted small" id="rt-wins" data-i18n="settings.rtwins" hidden>El ray tracing está activado: el modo de prueba no se usa.</p>
             <p class="muted small" id="rt-missing" data-i18n="settings.rtmissing" hidden>La versión elegida no tiene ningún interruptor de ray tracing que el launcher pueda activar.</p>
+          </div>
+
+          <div class="panel" id="mem-panel" hidden>
+            <h3 class="mem-title" data-i18n="mem.title">Memoria (VRAM y RAM)</h3>
+            <p class="muted small" id="mem-card"></p>
+            <p class="muted small" id="mem-tier" hidden></p>
+            <label class="switch"><input type="checkbox" id="mem-vram-auto"><span></span><b data-i18n="mem.auto">VRAM automática (la que decide el juego; recomendado)</b></label>
+            <div class="field"><label data-i18n="mem.vram">Objetivo de VRAM (% de la memoria de la tarjeta que puede usar el juego)</label>
+              <input type="range" id="mem-vram" min="50" max="95" step="1"><span class="value" id="mem-vram-v"></span></div>
+            <p class="small mem-warn" id="mem-vram-warn" data-i18n="mem.risk" hidden>Por encima del 88 % la tarjeta puede quedarse sin memoria: riesgo de cuelgue del juego o de la gráfica (pantalla negra, reinicio del controlador). Úsalo bajo tu responsabilidad.</p>
+            <div class="field"><label data-i18n="mem.kept">Texturas finas guardadas (MB; 0 = automático, 1024)</label>
+              <input type="number" id="mem-kept" min="0" max="4096" step="128" inputmode="numeric"></div>
+            <div class="field"><label data-i18n="mem.stream">Presupuesto de streaming (MB; 0 = el del juego, solo puede bajarlo)</label>
+              <input type="number" id="mem-stream" min="0" max="16000" step="250" inputmode="numeric"></div>
+            <div class="field"><label data-i18n="mem.inflate">RAM para datos de streaming descomprimidos (MB; 0 = automático según tu RAM)</label>
+              <input type="number" id="mem-inflate" min="0" max="2048" step="128" inputmode="numeric"></div>
+            <p class="muted small" data-i18n="mem.note">Se aplican al pulsar JUGAR en V2.2 y posteriores. Valores fuera de rango no se guardan.</p>
+            <button class="ghost" id="mem-reset" data-i18n="mem.reset">Restablecer memoria</button>
           </div>
 
           <div class="panel">
