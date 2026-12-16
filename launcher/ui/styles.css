@@ -474,3 +474,11 @@ html.still .splash, html.still .splash * { animation-play-state: running !import
   .splash { display: none; }
   .sparks { display: none; }
 }
+
+/* CPU: measured 55 % of a core idle with the ambient loops (sparks, breathing rhombi, halo, PLAY pulse and sweep) against 0.3 % without;
+   the look stays (static glow), only the endless loops go. Progress-bar glints and the splash stay. */
+.sparks { display: none; }
+.rhombi { animation: none; opacity: .1; }
+.hero::before { animation: none; opacity: .8; }
+.play::before { animation: none; opacity: .4; }
+.play::after { animation: none; display: none; will-change: auto; }
