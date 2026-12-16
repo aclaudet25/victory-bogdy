@@ -3544,7 +3544,7 @@ fn engine_env(config: &Config, tag: &str, dir: &Path, script_text: &str, own: bo
     }
     // The game menu options (V2.4 on): the output size by its switch, the rest apart.
     let rt_off = config.rt_chosen && !config.ray_tracing;
-    let (size, f10_start) = if facts.f10 { f10::plan(&config.f10, f10_card(config), rt_off) } else { (None, None) };
+    let (size, mut f10_start) = if facts.f10 { f10::plan(&config.f10, f10_card(config), rt_off) } else { (None, None) };
     if let Some(size) = size {
         switches.push_str(";RESOLUTION=");
         switches.push_str(&size);
@@ -3598,10 +3598,18 @@ fn engine_env(config: &Config, tag: &str, dir: &Path, script_text: &str, own: bo
         // V2.5 on: FRAME_GENERATION stays a switch only (ENV_AMD.ps1 turns it into BOGDY_FRAME_GENERATION_DEFAULT, the
         // value while settings.ini says default) and FRAME_GENERATOR becomes BOGDY_FRAME_GENERATOR_START: neither locks
         // its F10 row, and what the player changes there is saved in settings.ini (FRAME_GENERATION wins at the next
-        // start; the generator is the Play page's choice at each start). Older versions keep the fixed variable.
-        // The Play page's "off" stays a fixed choice (a file saying 2x must not win over it).
+        // start; the generator is the Play page's choice at each start). V2.4 gives FRAME_GENERATION as a VICTORY_F10_START
+        // value instead (also open in F10); older versions keep the fixed variable.
+        // On V2.5 the Play page's "off" stays a fixed choice (a file saying 2x must not win over it).
         if let Some(fg) = switches.split(';').find_map(|s| s.strip_prefix("FRAME_GENERATION=")) {
-            if !providers::is_v25_or_later(tag) || fg == "off" {
+            let v25 = providers::is_v25_or_later(tag);
+            if v25 && fg != "off" {
+                // V2.5 on: the switch above only (see the note).
+            } else if facts.f10 && !v25 {
+                // V2.4 (the game menu options): this start's value, which the F10 row keeps open to
+                // change. The engine's own variable would fix the row ("Fixed by the launcher", issue #222).
+                f10_start = Some(with_start_choice(f10_start, "frame_generation", fg));
+            } else {
                 fixed.push(("BOGDY_FRAME_GENERATION".to_string(), fg.to_string()));
             }
         }
@@ -3630,6 +3638,16 @@ fn engine_env(config: &Config, tag: &str, dir: &Path, script_text: &str, own: bo
     env.extend(f10_start.map(|s| ("VICTORY_F10_START".to_string(), s)));
     env
 }
+/// `VICTORY_F10_START` (`key=value;...`) with `key` set to `value`, unless the player's own game
+/// menu options already choose that row.
+fn with_start_choice(start: Option<String>, key: &str, value: &str) -> String {
+    match start {
+        Some(s) if s.split(';').any(|p| p.split_once('=').is_some_and(|(k, _)| k == key)) => s,
+        Some(s) => format!("{s};{key}={value}"),
+        None => format!("{key}={value}"),
+    }
+}
+
 /// The environment the launcher's preparation of `tag` runs with: exactly the one its PLAY start
 /// would set now ([`engine_env`]), so the warm pipeline manifest PREPARE writes is the one PLAY reads.
 fn prepare_env(config: &Config, tag: &str, dir: &Path) -> Vec<(String, String)> {
@@ -5495,6 +5513,39 @@ mod f10_start_tests {
         assert_eq!(value(&env(&c, V24_START), "BOGDY_UPSCALER_SCALE"), Some("0.5"));
         c.f10.insert("upscaler_mode".into(), "native".into());
         assert_eq!(value(&env(&c, V24_START), "BOGDY_UPSCALER_SCALE"), None);
+    }
+
+    #[test]
+    fn should_give_frame_generation_as_a_start_value_the_game_menu_can_change() {
+        // Issue #222: the engine's own variable fixed the F10 row ("Fixed by the launcher").
+        let amd = |fg: &str, f10: &[(&str, &str)]| {
+            let mut c = config(f10);
+            c.gpu_vendor = "AMD".into();
+            c.frame_generator = fg.into();
+            env(&c, V24_START)
+        };
+        for (fg, start) in [("fsr", "frame_generation=2x"), ("xess", "frame_generation=2x"), ("off", "frame_generation=off")] {
+            let e = amd(fg, &[]);
+            assert_eq!(value(&e, "BOGDY_FRAME_GENERATION"), None, "{fg}: {e:?}");
+            assert_eq!(value(&e, "VICTORY_F10_START"), Some(start), "{fg}");
+        }
+        // Next to the player's other game menu options.
+        let e = amd("fsr", &[("motion_blur", "off")]);
+        assert_eq!(value(&e, "VICTORY_F10_START"), Some("motion_blur=off;frame_generation=2x"));
+        // Nothing chosen on the Play page: nothing sent.
+        assert_eq!(value(&amd("", &[]), "VICTORY_F10_START"), None);
+        // A version without the game menu options keeps the engine's variable.
+        let mut c = config(&[]);
+        c.gpu_vendor = "AMD".into();
+        c.frame_generator = "off".into();
+        assert_eq!(value(&env(&c, V23_START), "BOGDY_FRAME_GENERATION"), Some("off"));
+    }
+
+    #[test]
+    fn with_start_choice_keeps_the_players_own_row() {
+        assert_eq!(with_start_choice(None, "frame_generation", "2x"), "frame_generation=2x");
+        assert_eq!(with_start_choice(Some("gamma=17".into()), "frame_generation", "off"), "gamma=17;frame_generation=off");
+        assert_eq!(with_start_choice(Some("frame_generation=off".into()), "frame_generation", "2x"), "frame_generation=off");
     }
 
     #[test]
