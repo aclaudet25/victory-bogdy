@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/logo.png" alt="VIctory Bogdy" width="136" height="136"></p>
 
+> **El proyecto se ha mudado.** La web oficial de VIctory Bogdy es ahora **https://git.victorybogdy.com/victory-bogdy/victory-bogdy** (código, incidencias, pull requests y releases). Este repositorio queda como copia histórica y **sigue en línea porque el Launcher 1.8.0 todavía descarga de aquí**. Las incidencias nuevas, por favor, en la web nueva. Gracias por estar.
+
 # VIctory Bogdy · V2.5.0
 
 ## [Descargar Launcher 1.8.0 para Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.8.0/VIctory-Bogdy-Launcher.exe)
