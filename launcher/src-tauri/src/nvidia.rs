@@ -630,6 +630,27 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "Downloads the published NVIDIA pack from GTAHub into a temporary directory"]
+    fn live_dlss_pack() {
+        tauri::async_runtime::block_on(async {
+            let root = std::env::temp_dir().join(format!("victory-nv-live-{}", std::process::id()));
+            std::fs::create_dir(&root).unwrap();
+            let ready = || crate::providers::V22_NVIDIA_FILES.iter().all(|p| crate::providers::file_ok(&root.join(p.name), p.sha256));
+            assert!(!ready());
+            repair(&root).await.unwrap();
+            assert!(ready());
+            // A damaged file is restored and a healthy one is left alone.
+            let bad = root.join("dlss/nvngx_dlss.dll");
+            std::fs::write(&bad, b"corrupt").unwrap();
+            let keep = std::fs::metadata(root.join("streamline/sl.common.dll")).unwrap().modified().unwrap();
+            repair(&root).await.unwrap();
+            assert!(ready());
+            assert_eq!(std::fs::metadata(root.join("streamline/sl.common.dll")).unwrap().modified().unwrap(), keep);
+            std::fs::remove_dir_all(root).unwrap();
+        });
+    }
+
+    #[test]
     #[ignore = "Requires the official local Streamline ZIP"]
     fn local_streamline_zip() {
         let archive = PathBuf::from(std::env::var_os("VICTORY_TEST_STREAMLINE_ZIP").unwrap());

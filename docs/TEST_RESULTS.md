@@ -4,7 +4,7 @@
 
 Based on d20262b plus the working-tree changes of this release. NVIDIA DLSS and Streamline 2.14.16 now download from GTAHub (`NVIDIA-DLSS-Streamline-2.14.16.zip`, two parts, SHA-256 `3962ad27649adf1606d0f9f44166d713469a7b0fe1db7138b5218e8b237377d8`) instead of asking for a local ZIP. The twelve files inside were checked against the launcher's pins (size and SHA-256) before packing. A failed download does not block Play.
 
-`cargo test --locked --lib`: 254 passed, 0 failed, 9 ignored (the same nine ignored tests as 1.7.2). The new test rejects a pack with a wrong checksum before reading any member. The release executable was built from a neutral folder with path remapping, contains no personal paths, and opened with a responding window. Limits: the live download of the DLSS pack and gameplay on NVIDIA hardware are recorded below once verified; NVIDIA and Intel gameplay remain unverified.
+`cargo test --locked --lib`: 254 passed, 0 failed, 9 ignored (the same nine ignored tests as 1.7.2). The new test rejects a pack with a wrong checksum before reading any member. The release executable was built from a neutral folder with path remapping, contains no personal paths, and opened with a responding window. The ignored test `live_dlss_pack` downloaded the published pack from GTAHub into a temporary folder, installed all twelve files, then restored a deliberately damaged `nvngx_dlss.dll` without touching the healthy files (passed, 26 s). An anonymous download of the four release assets matched the published SHA-256 values. Limits: this proves the download and file placement only. Gameplay with DLSS on NVIDIA hardware and any gameplay on Intel remain unverified.
 
 ## 2026-12-16 · Launcher 1.7.2 on Windows x64
 
