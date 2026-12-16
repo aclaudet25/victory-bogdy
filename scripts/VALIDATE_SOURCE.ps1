@@ -27,13 +27,14 @@ foreach ($relative in $files) {
     $path = Join-Path $root $relative
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing tracked file: $relative" }
     $ext = [IO.Path]::GetExtension($relative).ToLowerInvariant()
-    $projectAsset = $relative -eq 'docs/logo.svg' -or ($relative.StartsWith('launcher/') -and $ext -in @('.json','.css','.js','.html','.desktop'))
+    $projectAsset = $relative -eq 'docs/logo.png' -or ($relative.StartsWith('launcher/') -and $ext -in @('.json','.css','.js','.html','.desktop','.png'))
     if (($ext -notin @('.rs','.toml','.lock','.md','.ps1','.cmd','.yml','.yaml','.gitignore','.gitattributes','.victory-root','.sh','') -and !$projectAsset) -or
         $relative -match '(?i)(^|/)(logs|backups|cache|local|dependencies|\.secrets)/|^releases/|SYSTEM_AUDIT|PC_SETTINGS_BACKUP') {
         throw "Forbidden publication artifact: $relative"
     }
     $bytes = [IO.File]::ReadAllBytes($path)
-    if ($bytes.Length -gt 2MB -or $bytes -contains 0) { throw "Non-source artifact: $relative" }
+    if ($bytes.Length -gt 2MB -or ($ext -ne '.png' -and $bytes -contains 0)) { throw "Non-source artifact: $relative" }
+    if ($ext -eq '.png') { if ($bytes[1] -ne 0x50 -or $bytes[2] -ne 0x4E) { throw "Not a PNG: $relative" }; continue }
     $content = [Text.Encoding]::UTF8.GetString($bytes)
     foreach ($pattern in $patterns) {
         if ($content -match $pattern) { throw "Private data or credential pattern in: $relative" }

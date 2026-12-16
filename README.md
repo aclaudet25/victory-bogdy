@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.svg" alt="VIctory Bogdy" width="136" height="136"></p>
+<p align="center"><img src="docs/logo.png" alt="VIctory Bogdy" width="136" height="136"></p>
 
 # VIctory Bogdy · V2.4.0
 
