@@ -89,13 +89,21 @@ fn msi_paths(root: HKEY) -> Vec<PathBuf> {
     paths
 }
 
+/// The machine-wide installs of PowerShell 7 (`%ProgramFiles%\PowerShell\7\pwsh.exe`, the MSI's and the
+/// Store-less zip's place), from the variables of the 64-bit, native and 32-bit Program Files.
+/// Looked at before PATH: a PowerShell that PATH does not list (a session started before the install,
+/// or an install that left PATH alone) is still found.
+fn program_files_paths(get: impl Fn(&str) -> Option<std::ffi::OsString>) -> Vec<PathBuf> {
+    ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"]
+        .iter()
+        .filter_map(|var| get(var))
+        .filter(|dir| !dir.is_empty())
+        .map(|dir| PathBuf::from(dir).join(r"PowerShell\7\pwsh.exe"))
+        .collect()
+}
+
 pub fn find() -> Option<PathBuf> {
-    let mut paths = Vec::new();
-    for var in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
-        if let Some(dir) = env::var_os(var) {
-            paths.push(PathBuf::from(dir).join(r"PowerShell\7\pwsh.exe"));
-        }
-    }
+    let mut paths = program_files_paths(|var| env::var_os(var));
     for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
         paths.extend(msi_paths(root));
         if let Some(path) = reg_string(root, APP_PATH, "") {
@@ -332,5 +340,22 @@ mod tests {
             .unwrap();
         fs::remove_dir_all(root).unwrap();
         assert!(status.success());
+    }
+
+    #[test]
+    fn should_look_in_every_program_files_before_path() {
+        let vars = |k: &str| match k {
+            "ProgramW6432" | "ProgramFiles" => Some(std::ffi::OsString::from(r"C:\Program Files")),
+            "ProgramFiles(x86)" => Some(std::ffi::OsString::from(r"C:\Program Files (x86)")),
+            _ => None,
+        };
+        let found = program_files_paths(vars);
+        assert_eq!(found.len(), 3);
+        assert_eq!(found[0], Path::new(r"C:\Program Files\PowerShell\7\pwsh.exe"));
+        assert_eq!(found[2], Path::new(r"C:\Program Files (x86)\PowerShell\7\pwsh.exe"));
+        assert!(found.iter().all(|p| candidate(p)));
+        // A variable that is missing or empty adds nothing.
+        assert!(program_files_paths(|_| None).is_empty());
+        assert!(program_files_paths(|_| Some(std::ffi::OsString::new())).is_empty());
     }
 }

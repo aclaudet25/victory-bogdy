@@ -43,6 +43,7 @@ mod f10;
 mod levels;
 mod preplay;
 mod menus;
+mod menuremote;
 mod nvidia;
 mod webmods;
 #[cfg(test)]
@@ -1976,23 +1977,47 @@ fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(hex::encode(h.finalize()))
 }
 
-#[tauri::command]
-async fn install_release(app: AppHandle, tag: String) -> Result<State, String> {
-    if !valid_tag(&tag) {
+/// Where a version's files come from.
+#[derive(Debug)]
+enum InstallSource {
+    /// A test zip of `VICTORY_LOCAL_RELEASE_DIR`, with the SHA-256 of its `.sha256` file.
+    Local(PathBuf, String),
+    /// A catalog entry: downloaded from GTAHub, part by part.
+    Catalog(Box<catalog::Engine>),
+}
+
+/// What `tag` installs from: a local test zip when the test folder has one, else its catalog
+/// entry; nothing else (a version the catalog does not list is never downloaded, whatever its
+/// number: test tags such as `v2.5.0-test1` come as local zips until they are in the catalog).
+fn install_source(tag: &str, local: Result<Option<(PathBuf, String)>, String>, engines: &[catalog::Engine], launcher: &str) -> Result<InstallSource, String> {
+    if !valid_tag(tag) {
         return Err("invalid version".into());
     }
-    // A test zip of `VICTORY_LOCAL_RELEASE_DIR` (v2.5.0-test1...): checked against its own .sha256.
-    if let Some((zip, sha)) = local_release_zip(&tag)? {
-        refuse_while_game_runs().await?;
-        return install_local_release(app, tag, zip, sha).await;
+    if let Some((zip, sha)) = local? {
+        return Ok(InstallSource::Local(zip, sha));
     }
-    // The catalog: the published one when it can be verified, else the program's own. A version
-    // the catalog does not list is not installed: nothing unverified is ever downloaded.
-    catalog::refresh().await;
-    let engine = catalog::entry(&tag).ok_or_else(|| format!("{tag} is not in the engine catalog"))?;
-    if !engine.launcher_ok(LAUNCHER_VERSION) {
+    let engine = engines.iter().find(|e| e.tag == tag).ok_or_else(|| format!("{tag} is not in the engine catalog"))?;
+    if !engine.launcher_ok(launcher) {
         return Err(format!("{tag} needs launcher {} or newer: update the launcher first", engine.min_launcher));
     }
+    Ok(InstallSource::Catalog(Box::new(engine.clone())))
+}
+
+#[tauri::command]
+async fn install_release(app: AppHandle, tag: String) -> Result<State, String> {
+    // The published catalog when it can be verified, else the program's own: never a reason to fail.
+    // A local test zip needs neither.
+    let local = local_release_zip(&tag);
+    if !matches!(local, Ok(Some(_))) {
+        catalog::refresh().await;
+    }
+    let engine = match install_source(&tag, local, &catalog::engines(), LAUNCHER_VERSION)? {
+        InstallSource::Local(zip, sha) => {
+            refuse_while_game_runs().await?;
+            return install_local_release(app, tag, zip, sha).await;
+        }
+        InstallSource::Catalog(engine) => engine,
+    };
     refuse_while_game_runs().await?;
     let root = install_root()?;
     tokio::fs::create_dir_all(&root).await.map_err(|e| e.to_string())?;
@@ -3496,6 +3521,13 @@ fn sync_mods(tag: &str) -> Result<(), String> {
     menus::sync_into(&menus::store()?, &dir).map_err(|e| format!("mod menu: {e}"))
 }
 
+/// A Bogdy Menu newer than the installed one in the menu's own repository: (its tag, the installed tag).
+/// Only says so: the page asks the player, then `mods_install` does it.
+#[tauri::command]
+async fn menu_update() -> Option<(String, String)> {
+    menus::update_available().await
+}
+
 #[tauri::command]
 fn mods_state() -> Result<menus::State, String> {
     menus::state(&installed_version_dirs())
@@ -3645,7 +3677,7 @@ fn open_link(app: AppHandle, which: String) -> Result<(), String> {
         "sunshine-web" => "https://localhost:47990".into(),
         "sunshine-gamepad" => "https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html".into(),
         "moonlight" => "https://moonlight-stream.org".into(),
-        "bogdy-menu" => "https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0".into(),
+        "bogdy-menu" => menuremote::PAGE.into(),
         "portwatch-mods" => "https://portwatch-vi.xyz/mods/".into(),
         _ => return Err("unknown link".into()),
     };
@@ -4046,6 +4078,7 @@ pub fn run() {
             mobile_state,
             mobile_add,
             mods_state,
+            menu_update,
             mods_install,
             mods_choose,
             mods_uninstall,
@@ -5253,5 +5286,143 @@ mod f10_start_tests {
         let switches = env(&off, V24_START);
         let switches = value(&switches, "VICTORY_LAUNCHER_SWITCHES").unwrap();
         assert!(switches.contains("HDR=0") && !switches.contains("HDR=1"), "{switches}");
+    }
+}
+
+/// Launcher 1.8.0: engine versions come from the catalog, local test tags are never blocked, the
+/// tag order is right, and going back / changing the folder behave.
+#[cfg(test)]
+mod engine_catalog_tests {
+    use super::*;
+
+    fn engine(tag: &str) -> catalog::Engine {
+        let zip_name = format!("victory-bogdy-{tag}-windows-x64-x86-64-v3.zip");
+        let h = "ab".repeat(32);
+        catalog::Engine {
+            tag: tag.into(),
+            name: format!("VIctory Bogdy {tag}"),
+            published: "2026-12-16".into(),
+            parts: vec![catalog::Part { name: format!("{zip_name}.001"), size: 8, sha256: h.clone() }],
+            zip_name,
+            zip_sha256: h,
+            zip_size: 8,
+            notes: catalog::Notes { es: "es".into(), en: "en".into() },
+            reprepare: true,
+            min_launcher: String::new(),
+            runtime_files: Vec::new(),
+        }
+    }
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("vbl-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_local_test_tag_is_not_blocked_by_the_catalog() {
+        let dir = temp("v25test");
+        std::fs::write(dir.join("v2.5.0-test1.zip"), b"zip").unwrap();
+        std::fs::write(dir.join("v2.5.0-test1.zip.sha256"), format!("{}  v2.5.0-test1.zip\n", "ab".repeat(32))).unwrap();
+        // The catalog of the program lists only V2.4.0: the old "only V2.4.0" rule is gone.
+        let engines = vec![engine("v2.4.0")];
+        let local = || local_release_in(&dir, "v2.5.0-test1");
+        match install_source("v2.5.0-test1", local(), &engines, "1.8.0").unwrap() {
+            InstallSource::Local(zip, sha) => assert_eq!((zip, sha), (dir.join("v2.5.0-test1.zip"), "ab".repeat(32))),
+            InstallSource::Catalog(_) => panic!("a local test zip is installed as such"),
+        }
+        // Listed too (with the catalog's versions), the local one replacing a catalog entry of its tag.
+        let list = release_list(&[engine("v2.4.0"), engine("v2.5.0-test1")], &[], local_release_infos_in(&dir, &[]), "es");
+        assert_eq!(list.iter().map(|r| r.tag.as_str()).collect::<Vec<_>>(), ["v2.5.0-test1", "v2.4.0"]);
+        assert!(list[0].name.contains("local test") && list[0].prerelease && list[0].installable);
+        // A tag nobody has (no local zip, not in the catalog) is refused, never guessed at.
+        assert!(install_source("v2.5.0-test2", local_release_in(&dir, "v2.5.0-test2"), &engines, "1.8.0").unwrap_err().contains("not in the engine catalog"));
+        // A local zip without its .sha256 is refused as before.
+        std::fs::write(dir.join("v2.5.0-test3.zip"), b"zip").unwrap();
+        assert!(install_source("v2.5.0-test3", local_release_in(&dir, "v2.5.0-test3"), &engines, "1.8.0").is_err());
+        // Anything that is not a tag never reaches a path.
+        for bad in ["latest", "v2.5", "v2.5.0/../x", "..", "v2.5.0-"] {
+            assert!(install_source(bad, Ok(None), &engines, "1.8.0").is_err(), "{bad}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_catalog_version_installs_from_the_catalog_unless_it_asks_for_a_newer_launcher() {
+        let mut new = engine("v2.5.0");
+        new.min_launcher = "1.9.0".into();
+        let engines = vec![engine("v2.4.0"), new];
+        assert!(matches!(install_source("v2.4.0", Ok(None), &engines, "1.8.0"), Ok(InstallSource::Catalog(e)) if e.tag == "v2.4.0"));
+        assert!(install_source("v2.5.0", Ok(None), &engines, "1.8.0").unwrap_err().contains("update the launcher"));
+        assert!(install_source("v2.5.0", Ok(None), &engines, "1.9.0").is_ok());
+    }
+
+    #[test]
+    fn the_versions_page_lists_the_catalog_newest_first_with_what_is_installed() {
+        let engines = vec![engine("v2.4.0"), engine("v2.5.0-rc1"), engine("v2.5.0-test1"), engine("v2.5.0")];
+        let list = release_list(&engines, &["v2.4.0".to_string()], Vec::new(), "en");
+        assert_eq!(list.iter().map(|r| r.tag.as_str()).collect::<Vec<_>>(), ["v2.5.0", "v2.5.0-rc1", "v2.5.0-test1", "v2.4.0"]);
+        assert_eq!(list.iter().map(|r| r.prerelease).collect::<Vec<_>>(), [false, true, true, false]);
+        assert_eq!(list.iter().map(|r| r.installed).collect::<Vec<_>>(), [false, false, false, true]);
+        assert!(list[0].notes.starts_with("en") && list[0].reprepare);
+        assert_eq!(release_list(&engines, &[], Vec::new(), "es")[0].notes.split("\n\n").next(), Some("es"));
+    }
+
+    #[test]
+    fn going_back_returns_to_the_version_left_and_forgets_nothing_else() {
+        let inst: Vec<String> = ["v2.4.0", "v2.5.0"].iter().map(|s| s.to_string()).collect();
+        // Updating: 2.4.0 -> 2.5.0 keeps 2.4.0 to go back to.
+        assert_eq!(next_previous("v2.4.0", "v2.5.0", "", &inst), "v2.4.0");
+        // Going back: 2.5.0 -> 2.4.0 keeps 2.5.0 (forward again).
+        assert_eq!(next_previous("v2.5.0", "v2.4.0", "v2.4.0", &inst), "v2.5.0");
+        // No change, nothing before, a version that is gone, or not a tag: what was kept stays.
+        assert_eq!(next_previous("v2.5.0", "v2.5.0", "v2.4.0", &inst), "v2.4.0");
+        assert_eq!(next_previous("", "v2.4.0", "v2.3.0", &inst), "v2.3.0");
+        assert_eq!(next_previous("v2.2.0", "v2.5.0", "v2.4.0", &inst), "v2.4.0");
+        assert_eq!(next_previous("../x", "v2.5.0", "", &inst), "");
+    }
+
+    #[test]
+    fn the_install_folder_is_a_local_drive_folder_inside_victorybogdy() {
+        let ok = install_dir_for(if cfg!(windows) { r"D:\Games" } else { "/mnt/games" }).unwrap();
+        assert!(ok.ends_with("VIctoryBogdy") && ok.is_absolute());
+        // The folder already named so is taken as it is.
+        let named = install_dir_for(if cfg!(windows) { r"D:\Games\victorybogdy" } else { "/mnt/games/victorybogdy" }).unwrap();
+        assert_eq!(named.file_name().unwrap().to_string_lossy().to_ascii_lowercase(), "victorybogdy");
+        assert_eq!(named.components().count(), ok.components().count());
+        for bad in ["", "relative\\folder", r"\\server\share", "//server/share", r"D:\Games\..\Windows", "..", "~"] {
+            assert!(install_dir_for(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn versions_are_found_in_every_folder_ever_used() {
+        let a = temp("rootA");
+        let b = temp("rootB");
+        for (root, tag) in [(&a, "v2.4.0"), (&b, "v2.5.0"), (&b, "v2.4.0")] {
+            std::fs::create_dir_all(root.join(tag)).unwrap();
+            std::fs::write(root.join(tag).join("victory-amd.exe"), b"x").unwrap();
+        }
+        // A folder without a program is no version.
+        std::fs::create_dir_all(a.join("v2.3.0")).unwrap();
+        assert_eq!(installed_tags_in(&[a.clone(), b.clone()]), ["v2.4.0", "v2.5.0"]);
+        assert_eq!(installed_tags_in(&[a.clone()]), ["v2.4.0"]);
+        for d in [a, b] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
+
+    #[test]
+    fn the_memory_stretch_repeats_the_script_thresholds() {
+        assert_eq!(memory::vram_tier(0), "unknown");
+        assert_eq!(memory::vram_tier(4096), "low");
+        assert_eq!(memory::vram_tier(8192), "low");
+        assert_eq!(memory::vram_tier(8704), "low");
+        assert_eq!(memory::vram_tier(8705), "mid");
+        assert_eq!(memory::vram_tier(12288), "mid");
+        assert_eq!(memory::vram_tier(15359), "mid");
+        assert_eq!(memory::vram_tier(15360), "high");
+        assert_eq!(memory::vram_tier(24576), "high");
     }
 }
