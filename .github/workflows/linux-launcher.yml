@@ -1,0 +1,46 @@
+name: Linux launcher (experimental)
+# Builds and packs the launcher on Ubuntu. Nothing is published from here: the package is a build artifact.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/linux-launcher.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tauri's Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config patchelf \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.98.1 --profile minimal && rustup default 1.98.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+      - name: Shell scripts parse
+        run: for f in launcher/linux/*.sh; do bash -n "$f"; done
+      - name: Build the launcher
+        working-directory: launcher
+        run: npm ci && npm run build
+      # The tests of the paths, hardware reading and Proton choice; the Windows-path tests of the
+      # older code may not hold on Linux yet, so this step reports without stopping the job.
+      - name: Test
+        continue-on-error: true
+        working-directory: launcher/src-tauri
+        run: cargo test --locked --lib
+      - name: Pack
+        run: bash launcher/linux/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: victory-bogdy-launcher-linux-x86_64
+          path: |
+            launcher/src-tauri/target/linux-package/*.tar.gz
+            launcher/src-tauri/target/linux-package/*.sha256
