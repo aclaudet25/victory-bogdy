@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "generated": "2026-12-16",
+  "engines": [
+    {
+      "tag": "v2.4.0",
+      "name": "VIctory Bogdy V2.4.0",
+      "published": "2026-12-16",
+      "zip_name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip",
+      "zip_sha256": "b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840",
+      "zip_size": 158760692,
+      "parts": [
+        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.001", "size": 50331648, "sha256": "c1b614d6a4af118ec77f2cd937e43049ef9cb001038f9b02583183dc7df741f6" },
+        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.002", "size": 50331648, "sha256": "a51ac17f8594dcf7f56bef771f173c4acaa403d768af8134b84decd98df661dc" },
+        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.003", "size": 50331648, "sha256": "4539f3e4029e4d806abc7b24e480a05027c86e1925feb845f7f485efeb41bad6" },
+        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.004", "size": 7765748, "sha256": "6c83c1e2c84764e279d6499c701e4e3ec92203a5ceff8b44c62ddaadc32f3cbd" }
+      ],
+      "notes": {
+        "es": "Motor estable V2.4.0: AMD y Intel (FSR, XeSS) incluidos; NVIDIA con DLSS descargado aparte.",
+        "en": "Stable engine V2.4.0: AMD and Intel (FSR, XeSS) included; NVIDIA with DLSS downloaded separately."
+      },
+      "reprepare": false,
+      "min_launcher": ""
+    }
+  ]
+}

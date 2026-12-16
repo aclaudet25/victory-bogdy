@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter};
 
 mod advice;
+mod catalog;
 mod memory;
 mod mobile;
 #[cfg(launcher_windows)]
@@ -88,7 +89,7 @@ fn version_table() -> Option<settings::Table> {
     if !valid_tag(&tag) {
         return None;
     }
-    let script = std::fs::read_to_string(versions_dir().ok()?.join(&tag).join("scripts").join("PLAY_AMD.ps1")).ok()?;
+    let script = std::fs::read_to_string(version_dir(&tag).ok()?.join("scripts").join("PLAY_AMD.ps1")).ok()?;
     Some(settings::table_of_script(&script)).filter(|t| !t.is_empty())
 }
 
@@ -246,8 +247,45 @@ fn local_app_data() -> Result<PathBuf, String> {
 fn launcher_dir() -> Result<PathBuf, String> {
     Ok(local_app_data()?.join("VIctoryBogdy").join("launcher"))
 }
-fn versions_dir() -> Result<PathBuf, String> {
+/// Where the launcher keeps versions unless the player chose another folder or disk.
+fn default_versions_dir() -> Result<PathBuf, String> {
     Ok(launcher_dir()?.join("versions"))
+}
+/// The folder the player chose for new versions (`install_dir` of the config), when there is one.
+/// Read straight from the file: nothing that reads the PC is started for it.
+fn custom_versions_dir() -> Option<PathBuf> {
+    let text = std::fs::read_to_string(config_file().ok()?).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let dir = v.get("install_dir")?.as_str()?.trim();
+    (!dir.is_empty() && Path::new(dir).is_absolute()).then(|| PathBuf::from(dir))
+}
+/// Where a new version is installed: the player's folder, else the default one.
+fn install_root() -> Result<PathBuf, String> {
+    custom_versions_dir().map_or_else(default_versions_dir, Ok)
+}
+/// Where a version is looked for: the chosen folder first, then the default one (versions
+/// installed before the folder was changed stay where they are and keep working).
+fn version_roots() -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = custom_versions_dir().into_iter().collect();
+    if let Ok(default) = default_versions_dir() {
+        if !roots.contains(&default) {
+            roots.push(default);
+        }
+    }
+    roots
+}
+/// The root a new version goes to (alias of [`install_root`], for what installs, lists or cleans).
+fn versions_dir() -> Result<PathBuf, String> {
+    install_root()
+}
+/// The folder of version `tag`: where it is installed, else where it would be.
+fn version_dir(tag: &str) -> Result<PathBuf, String> {
+    for root in version_roots() {
+        if root.join(tag).join("victory-amd.exe").is_file() {
+            return Ok(root.join(tag));
+        }
+    }
+    Ok(install_root()?.join(tag))
 }
 fn settings_file() -> Result<PathBuf, String> {
     Ok(local_app_data()?.join("VIctoryBogdy").join("amd-settings.txt"))
@@ -475,6 +513,12 @@ pub struct Config {
     stream_budget_mb: u32,
     /// V2.2 on: RAM for decompressed streaming data, MB (0: the engine's own, by the PC's RAM).
     inflate_cache_mb: u32,
+    /// The version played before the current one (kept installed): what "go back" returns to.
+    /// Kept by the launcher whenever the chosen version changes ([`next_previous`]), never by the page.
+    previous_engine: String,
+    /// The folder new versions are installed in (launcher 1.8.0); empty: the default one under the
+    /// user folder. Set only by [`set_install_dir`].
+    install_dir: String,
 }
 
 /// The switches of the versions from beta.23 a start hands on from the launcher's own
@@ -796,9 +840,9 @@ fn experiments(tag: String) -> Vec<String> {
     if !valid_tag(&tag) {
         return Vec::new();
     }
-    versions_dir()
+    version_dir(&tag)
         .ok()
-        .and_then(|d| std::fs::read_to_string(d.join(&tag).join("scripts").join("PLAY_AMD.ps1")).ok())
+        .and_then(|d| std::fs::read_to_string(d.join("scripts").join("PLAY_AMD.ps1")).ok())
         .map(|s| experiments_of(&s))
         .unwrap_or_default()
 }
@@ -898,6 +942,8 @@ pub struct State {
     /// The graphics card side of the Play page (launcher 1.4.0): see [`GpuState`].
     gpu: GpuState,
     pwsh_ok: bool,
+    /// The folder new versions are installed in now ([`install_root`]).
+    versions_path: String,
     /// "windows" or "linux" (experimental): the Play page names what runs a start.
     platform: &'static str,
     /// Linux: the Proton a start would use (its folder name; empty: none found) and whether it is older than advised.
@@ -908,26 +954,55 @@ pub struct State {
 }
 
 /// A tag's numbers in order (`v0.2.0-beta.8.1` → 0, 2, 0, 8, 1); a release
-/// without a pre-release part sorts after its betas.
+/// without a pre-release part sorts after its betas. Of two pre-releases of the same version a
+/// candidate (`rc`) sorts after a test or beta (`v2.5.0-test9` < `v2.5.0-rc1` < `v2.5.0`), whatever
+/// their numbers: the kind is the first number of the pre-release part.
 fn version_key(tag: &str) -> (Vec<u64>, bool, Vec<u64>) {
     let numbers = |s: &str| -> Vec<u64> {
         s.split(|c: char| !c.is_ascii_digit()).filter(|p| !p.is_empty()).filter_map(|p| p.parse().ok()).collect()
     };
     let (core, pre) = tag.split_once('-').map_or((tag, None), |(c, p)| (c, Some(p)));
-    (numbers(core), pre.is_none(), pre.map(numbers).unwrap_or_default())
+    let pre_key = pre
+        .map(|p| {
+            let mut key = vec![pre_rank(p)];
+            key.extend(numbers(p));
+            key
+        })
+        .unwrap_or_default();
+    (numbers(core), pre.is_none(), pre_key)
+}
+
+/// The kind of a pre-release part: alpha, then beta / test / anything else, then release candidate.
+fn pre_rank(pre: &str) -> u64 {
+    let word: String = pre.chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_ascii_lowercase();
+    match word.as_str() {
+        "alpha" | "a" => 0,
+        "rc" | "candidate" => 2,
+        _ => 1,
+    }
 }
 
 fn installed_tags() -> Vec<String> {
-    let mut tags: Vec<String> = versions_dir()
-        .ok()
-        .and_then(|d| std::fs::read_dir(d).ok())
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|t| valid_tag(t))
-        .filter(|t| versions_dir().map(|d| d.join(t).join("victory-amd.exe").is_file()).unwrap_or(false))
+    installed_tags_in(&version_roots())
+}
+
+/// The versions with a program in any of `roots` (a tag in two of them counts once).
+fn installed_tags_in(roots: &[PathBuf]) -> Vec<String> {
+    let mut tags: Vec<String> = roots
+        .iter()
+        .flat_map(|root| {
+            std::fs::read_dir(root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter_map(|e| e.file_name().into_string().ok())
+                .filter(|t| valid_tag(t))
+                .filter(|t| root.join(t).join("victory-amd.exe").is_file())
+                .collect::<Vec<_>>()
+        })
         .collect();
+    tags.sort();
+    tags.dedup();
     // By version, not as text: v0.2.0-beta.9 comes before v0.2.0-beta.11.
     tags.sort_by_key(|t| version_key(t));
     tags
@@ -1123,7 +1198,7 @@ fn gpu_state(config: &Config, facts: &ScriptFacts) -> GpuState {
     let adapters = gpu_adapters();
     let detected = nvidia::detected_vendor(adapters);
     let generation = nv_generation_here(adapters);
-    let dir = shown_tag(config).and_then(|t| versions_dir().ok().map(|d| d.join(t)));
+    let dir = shown_tag(config).and_then(|t| version_dir(&t).ok());
     let vendor = effective_vendor(&config.gpu_vendor, detected);
     let nv = facts.gpu_vendor && vendor == "NVIDIA";
     GpuState {
@@ -1151,7 +1226,7 @@ async fn install_dlss(app: AppHandle, tag: String) -> Result<State, String> {
     if !valid_tag(&tag) {
         return Err("invalid version".into());
     }
-    let dir = versions_dir()?.join(&tag);
+    let dir = version_dir(&tag)?;
     if !dir.join("victory-amd.exe").is_file() {
         return Err("this version is not installed".into());
     }
@@ -1176,7 +1251,7 @@ async fn nv_profile(tag: String, action: String) -> Result<(), String> {
         return Err("invalid version".into());
     }
     let args = nvidia::nv_profile_args(&action).ok_or("unknown action")?;
-    let exe = versions_dir()?.join(&tag).join("victory-amd.exe");
+    let exe = version_dir(&tag)?.join("victory-amd.exe");
     if !nvidia::nv_profile_supported(&exe) {
         return Err("this version has no nv-profile".into());
     }
@@ -1208,6 +1283,7 @@ fn get_state() -> State {
         texture_reserve_unused: facts.texture_reserve_unused,
         profiles_useful: facts.profiles_useful(),
         pwsh_ok: pwsh().is_some(),
+        versions_path: install_root().map(|p| p.display().to_string()).unwrap_or_default(),
         platform: if cfg!(launcher_windows) { "windows" } else { "linux" },
         proton: proton_pick(&config).map(|p| p.name).unwrap_or_default(),
         proton_old: proton_pick(&config).is_some_and(|p| p.old),
@@ -1276,6 +1352,8 @@ fn save_config(config: Config) -> Result<State, String> {
         c.tables_path = saved.tables_path.clone();
     }
     // The launcher's own count, never the page's copy.
+    c.previous_engine = next_previous(&saved.selected, &c.selected, &saved.previous_engine, &installed_tags());
+    c.install_dir = saved.install_dir;
     c.rt_prepared = saved.rt_prepared;
     c.profiles = saved.profiles;
     c.defaults_round = saved.defaults_round;
@@ -1382,7 +1460,7 @@ fn delete_profile(name: String) -> Result<State, String> {
     Ok(get_state())
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Debug, PartialEq)]
 struct GhAsset {
     name: String,
     size: u64,
@@ -1412,6 +1490,8 @@ pub struct ReleaseInfo {
     zip_size: u64,
     installable: bool,
     installed: bool,
+    /// The version's first start makes its shaders again (the catalog says so).
+    reprepare: bool,
 }
 
 fn client() -> Result<reqwest::Client, String> {
@@ -1423,31 +1503,17 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
-const ENGINE: &str = "v2.4.0";
-const ZIP_SHA: &str = "b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840";
-const ZIP_NAME: &str = "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip";
-const PARTS: [u64; 4] = [50331648, 50331648, 50331648, 7765748];
-
-// The four immutable files are known at build time. An API outage must not block installation.
-fn pinned_engine() -> Vec<GhRelease> {
-    let assets = PARTS.iter().enumerate().map(|(i, &size)| {
-        let name = format!("{ZIP_NAME}.{:03}", i+1);
-        GhAsset { browser_download_url: format!("{GTAHUB}/releases/download/{ENGINE}/{name}"),
-            name, size, digest: None }
-    }).collect();
-    vec![GhRelease { tag_name: ENGINE.into(), name: Some("VIctory Bogdy V2.4.0".into()),
-        prerelease: false, draft: false, published_at: None, body: None,
-        html_url: format!("{GTAHUB}/releases/tag/{ENGINE}"), assets }]
-}
+// Every engine version, its parts, sizes and SHA-256 come from the catalog ([`catalog`]): the one
+// inside the program (always there, so an API outage never blocks an install) plus the published
+// one when GTAHub gives its SHA-256.
 
 #[test]
 fn offline_engine_catalog_is_complete() {
-    let list = pinned_engine();
-    let parts = engine_parts(&list).unwrap();
-    assert_eq!(parts.len(), 4);
-    assert_eq!(parts.iter().map(|p| p.size).sum::<u64>(), 158760692);
+    let engine = catalog::entry("v2.4.0").expect("V2.4.0 is in the program's own catalog");
+    assert_eq!(engine.parts.len(), 4);
+    assert_eq!(engine.parts.iter().map(|p| p.size).sum::<u64>(), 158760692);
+    assert_eq!(engine.zip_size, 158760692);
 }
-
 fn project_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder().user_agent(USER_AGENT).https_only(true)
         .connect_timeout(std::time::Duration::from_secs(12))
@@ -1470,95 +1536,73 @@ async fn fetch_releases() -> Result<Vec<GhRelease>, String> {
         .json().await.map_err(|e| e.to_string())
 }
 
-fn engine_parts(list: &[GhRelease]) -> Result<Vec<&GhAsset>, String> {
-    let release = list.iter().find(|r| r.tag_name == ENGINE && !r.draft && !r.prerelease)
-        .ok_or("V2.4.0 unavailable on GTAHub")?;
-    PARTS.iter().enumerate().map(|(i, size)| {
-        let name = format!("{ZIP_NAME}.{:03}", i+1);
-        let mut matches = release.assets.iter().filter(|a| a.name == name);
-        let asset = matches.next().ok_or_else(|| format!("Missing {name}"))?;
-        if matches.next().is_some() || asset.size != *size ||
-            asset.browser_download_url != format!("{GTAHUB}/releases/download/{ENGINE}/{name}") {
-            return Err(format!("Invalid GTAHub part {name}"));
-        }
-        Ok(asset)
-    }).collect()
-}
-
-async fn download_engine(list: &[GhRelease], path: &Path, progress: impl Fn(u64,u64) + Send + Sync) -> Result<(), String> {
+/// Downloads the engine's parts, one after the other, into `path` as the ZIP they make. Each part is
+/// checked against its size and SHA-256 and the whole against the ZIP's ([`catalog::PartVerifier`]);
+/// from this repository's release of the engine's tag only.
+async fn download_engine(engine: &catalog::Engine, path: &Path, progress: impl Fn(u64,u64) + Send + Sync) -> Result<(), String> {
     use futures_util::StreamExt;
     use tokio::io::AsyncWriteExt;
-    let parts = engine_parts(list)?;
     let http = project_client()?;
     let mut file = tokio::fs::File::create(path).await.map_err(|e| e.to_string())?;
-    let mut hasher = Sha256::new();
+    let mut verify = catalog::PartVerifier::new(engine);
     let mut done = 0u64;
-    let total = PARTS.iter().sum();
-    for asset in parts {
+    let total = engine.zip_size;
+    for part in &engine.parts {
+        let url = engine.part_url(part);
         let mut attempts = 0;
         let response = loop {
             attempts += 1;
-            match http.get(&asset.browser_download_url).send().await.and_then(|r| r.error_for_status()) {
+            match http.get(&url).send().await.and_then(|r| r.error_for_status()) {
                 Ok(response) => break response,
                 Err(e) if attempts < 3 && (e.is_timeout() || e.is_connect() || e.status().is_some_and(|s| s.is_server_error())) => {
                     tokio::time::sleep(std::time::Duration::from_millis(500 * attempts)).await;
                 }
-                Err(e) => return Err(format!("{}: {e}", asset.name)),
+                Err(e) => return Err(format!("{}: {e}", part.name)),
             }
         };
         let mut stream = response.bytes_stream();
-        let mut received = 0u64;
         while let Some(chunk) = stream.next().await {
             let chunk = chunk.map_err(|e| e.to_string())?;
-            received += chunk.len() as u64;
-            if received > asset.size { return Err(format!("Oversized {}", asset.name)); }
+            verify.feed(&chunk)?;
             file.write_all(&chunk).await.map_err(|e| e.to_string())?;
-            hasher.update(&chunk);
             done += chunk.len() as u64;
             progress(done, total);
         }
-        if received != asset.size { return Err(format!("Incomplete {}",asset.name)); }
+        verify.end_part()?;
     }
     file.flush().await.map_err(|e| e.to_string())?;
-    if hex::encode(hasher.finalize()) != ZIP_SHA { return Err("V2.4.0 SHA-256 mismatch".into()); }
-    Ok(())
+    verify.finish()
 }
 
 #[test]
 #[ignore = "Downloads the official V2.4.0 release into a temporary directory"]
 fn gtahub_live_install() {
     tauri::async_runtime::block_on(async {
-        let mut list = pinned_engine();
+        let engine = catalog::entry("v2.4.0").unwrap();
+        let tag = engine.tag.as_str();
         let root = std::env::temp_dir().join(format!("victory-gtahub-test-{}",std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let path = root.join("v2.4.0.zip.part");
-        download_engine(&list,&path,|_,_|{}).await.unwrap();
-        let dir = install_checked_zip(ENGINE,&root,path,root.join("stage"),&|_|{}).await.unwrap();
+        download_engine(&engine,&path,|_,_|{}).await.unwrap();
+        let dir = install_checked_zip(tag,&root,path,root.join("stage"),&|_|{}).await.unwrap();
         assert_eq!(sha256_file(&dir.join("victory-amd.exe")).unwrap(),"66268d7dfc09e19093f3befa908aad7b6cf305d33fcaf890a3e593bb47e63348");
-        let cache = root.join(format!("{ZIP_SHA}.zip"));
-        assert!(providers::file_ok(&cache, ZIP_SHA));
+        let cache = root.join(format!("{}.zip", engine.zip_sha256));
+        assert!(providers::file_ok(&cache, &engine.zip_sha256));
         for (name, _) in providers::v22_pins("AMD") {
             std::fs::write(dir.join(name), b"corrupt").unwrap();
         }
         std::fs::remove_file(dir.join("xess/libxess.dll")).unwrap();
         std::fs::write(dir.join("keep.ini"), b"keep").unwrap();
-        providers::install_runtime(&client().unwrap(), ENGINE, &dir, "AMD").await.unwrap();
-        assert!(!providers::runtime_repair_needed(ENGINE, &dir, "AMD"));
+        providers::install_runtime(&client().unwrap(), tag, &dir, "AMD").await.unwrap();
+        assert!(!providers::runtime_repair_needed(tag, &dir, "AMD"));
         std::fs::remove_file(cache).unwrap();
         std::fs::remove_file(dir.join("fsr/amd_fidelityfx_loader_dx12.dll")).unwrap();
-        providers::install_runtime(&client().unwrap(), ENGINE, &dir, "AMD").await.unwrap();
-        assert!(!providers::runtime_repair_needed(ENGINE, &dir, "AMD"));
+        providers::install_runtime(&client().unwrap(), tag, &dir, "AMD").await.unwrap();
+        assert!(!providers::runtime_repair_needed(tag, &dir, "AMD"));
         assert_eq!(std::fs::read(dir.join("keep.ini")).unwrap(), b"keep");
         std::fs::remove_dir_all(&root).unwrap();
-        let r = list.iter_mut().find(|r|r.tag_name==ENGINE).unwrap();
-        r.assets.reverse();
-        assert!(engine_parts(&list).is_ok());
-        let r = list.iter_mut().find(|r|r.tag_name==ENGINE).unwrap();
-        r.assets.retain(|a| !a.name.ends_with(".003"));
-        assert!(engine_parts(&list).is_err());
     });
 }
-
 /// Whether this processor is one the znver2 builds are made for: they hold SSE4a, which Intel
 /// never had, and may hold what came with Zen 2 ([`zen2_marks`]).
 fn runs_znver2() -> bool {
@@ -1837,20 +1881,48 @@ async fn install_provider(tag: String, which: String) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
-async fn list_releases() -> Result<Vec<ReleaseInfo>, String> {
-    let installed = installed_tags();
-    let found = pinned_engine();
-    engine_parts(&found)?;
-    Ok(vec![ReleaseInfo {
-        installed: installed.contains(&ENGINE.to_string()),
-        installable: true, zip_size: PARTS.iter().sum(), name: "VIctory Bogdy V2.4.0".into(),
-        published: found.iter().find(|r| r.tag_name == ENGINE).and_then(|r| r.published_at.clone()).unwrap_or_default(),
-        notes: "GTAHub · Windows x64 · 4 parts · SHA-256".into(),
-        url: format!("{GTAHUB}/releases/tag/{ENGINE}"), prerelease: false, tag: ENGINE.into(),
-    }])
+/// A catalog entry as the versions page shows it.
+fn catalog_info(e: &catalog::Engine, installed: &[String], lang: &str) -> ReleaseInfo {
+    let mut notes = e.note(lang).to_string();
+    if !notes.is_empty() {
+        notes.push_str("\n\n");
+    }
+    notes.push_str(&format!("GTAHub · Windows x64 · {} parts · SHA-256", e.parts.len()));
+    ReleaseInfo {
+        tag: e.tag.clone(),
+        name: e.name.clone(),
+        prerelease: e.channel() != catalog::Channel::Stable,
+        published: e.published.clone(),
+        notes,
+        url: format!("{GTAHUB}/releases/tag/{}", e.tag),
+        zip_size: e.zip_size,
+        installable: e.launcher_ok(LAUNCHER_VERSION),
+        installed: installed.contains(&e.tag),
+        reprepare: e.reprepare,
+    }
 }
 
+/// The versions page's list: the catalog (published one when GTAHub gives its SHA-256, else the
+/// program's own), and the test zips of `VICTORY_LOCAL_RELEASE_DIR` when it is set (they take the
+/// place of a catalog entry of the same tag). Newest first.
+fn release_list(engines: &[catalog::Engine], installed: &[String], local: Vec<ReleaseInfo>, lang: &str) -> Vec<ReleaseInfo> {
+    let mut out: Vec<ReleaseInfo> = engines.iter().filter(|e| !local.iter().any(|l| l.tag == e.tag)).map(|e| catalog_info(e, installed, lang)).collect();
+    out.extend(local);
+    out.sort_by(|a, b| version_key(&b.tag).cmp(&version_key(&a.tag)));
+    out
+}
+
+#[tauri::command]
+async fn list_releases(lang: Option<String>, force: Option<bool>) -> Result<Vec<ReleaseInfo>, String> {
+    if force.unwrap_or(false) {
+        catalog::refresh_now().await;
+    } else {
+        catalog::refresh().await;
+    }
+    let installed = installed_tags();
+    let local = local_release_infos(&installed);
+    Ok(release_list(&catalog::engines(), &installed, local, lang.as_deref().unwrap_or("es")))
+}
 /// The test zips of `VICTORY_LOCAL_RELEASE_DIR` (`<tag>.zip` with its `<tag>.zip.sha256`); none when unset.
 fn local_release_infos(installed: &[String]) -> Vec<ReleaseInfo> {
     let Some(dir) = std::env::var_os("VICTORY_LOCAL_RELEASE_DIR").filter(|d| !d.is_empty()) else { return Vec::new() };
@@ -1876,6 +1948,7 @@ fn local_release_infos_in(dir: &Path, installed: &[String]) -> Vec<ReleaseInfo> 
             zip_size: entry.metadata().map_or(0, |m| m.len()),
             installable: true,
             installed: installed.iter().any(|t| t == tag),
+            reprepare: false,
         });
     }
     out
@@ -1905,22 +1978,34 @@ fn sha256_file(path: &Path) -> Result<String, String> {
 
 #[tauri::command]
 async fn install_release(app: AppHandle, tag: String) -> Result<State, String> {
-    if tag != ENGINE { return Err("Only V2.4.0 is supported".into()); }
+    if !valid_tag(&tag) {
+        return Err("invalid version".into());
+    }
+    // A test zip of `VICTORY_LOCAL_RELEASE_DIR` (v2.5.0-test1...): checked against its own .sha256.
+    if let Some((zip, sha)) = local_release_zip(&tag)? {
+        refuse_while_game_runs().await?;
+        return install_local_release(app, tag, zip, sha).await;
+    }
+    // The catalog: the published one when it can be verified, else the program's own. A version
+    // the catalog does not list is not installed: nothing unverified is ever downloaded.
+    catalog::refresh().await;
+    let engine = catalog::entry(&tag).ok_or_else(|| format!("{tag} is not in the engine catalog"))?;
+    if !engine.launcher_ok(LAUNCHER_VERSION) {
+        return Err(format!("{tag} needs launcher {} or newer: update the launcher first", engine.min_launcher));
+    }
     refuse_while_game_runs().await?;
-    let releases = pinned_engine();
-    let root = versions_dir()?;
+    let root = install_root()?;
     tokio::fs::create_dir_all(&root).await.map_err(|e| e.to_string())?;
     let zip_path = root.join(format!("{tag}.zip.part"));
     let staging = root.join(format!("{tag}.staging"));
     // Whatever way this returns, no half download or half extraction is left behind (on success
     // the download is gone and the staging folder has become the version's).
     let _leftovers = PartialInstall { zip: zip_path.clone(), staging: staging.clone() };
-    download_engine(&releases, &zip_path, |done,total| {
+    download_engine(&engine, &zip_path, |done,total| {
         let _ = app.emit("install-progress", Progress { tag: tag.clone(), stage: "download", done, total });
     }).await?;
     finish_install(app, tag, root, zip_path, staging).await
 }
-
 /// Test installs only: `VICTORY_LOCAL_RELEASE_DIR` holding `<tag>.zip` and `<tag>.zip.sha256` (first word:
 /// its SHA-256, as GTAHub's digest would be). Unset (every player): `None`, the normal download.
 fn local_release_zip(tag: &str) -> Result<Option<(PathBuf, String)>, String> {
@@ -1943,7 +2028,7 @@ fn local_release_in(dir: &Path, tag: &str) -> Result<Option<(PathBuf, String)>, 
 
 /// A local test zip, copied and checked like a download, then installed the same way.
 async fn install_local_release(app: AppHandle, tag: String, zip: PathBuf, expected: String) -> Result<State, String> {
-    let root = versions_dir()?;
+    let root = install_root()?;
     tokio::fs::create_dir_all(&root).await.map_err(|e| e.to_string())?;
     let zip_path = root.join(format!("{tag}.zip.part"));
     let staging = root.join(format!("{tag}.staging"));
@@ -1984,6 +2069,107 @@ async fn finish_install(app: AppHandle, tag: String, root: PathBuf, zip_path: Pa
     Ok(get_state())
 }
 
+/// The version "go back" returns to once the chosen version changes from `old` to `new`: the one
+/// just left, when it is installed; else what was kept before.
+fn next_previous(old: &str, new: &str, kept: &str, installed: &[String]) -> String {
+    if old != new && valid_tag(old) && installed.iter().any(|t| t == old) {
+        old.to_string()
+    } else {
+        kept.to_string()
+    }
+}
+
+/// A newer engine than the one played, from the catalog (the published one when its SHA-256 can be
+/// verified, else the program's own), for the update notice. Never silent: the page asks the player.
+#[tauri::command]
+async fn engine_update(lang: Option<String>) -> Result<Option<catalog::Update>, String> {
+    catalog::refresh().await;
+    let config = read_config();
+    let Some(current) = shown_tag(&config) else { return Ok(None) };
+    Ok(catalog::update_for(&catalog::engines(), &installed_tags(), &current, LAUNCHER_VERSION, lang.as_deref().unwrap_or("es")))
+}
+
+/// Back to the version played before (kept installed, with its shader marks and the game's
+/// settings, which live outside the versions). Choosing it again goes forward again.
+#[tauri::command]
+async fn rollback_engine() -> Result<State, String> {
+    refuse_while_game_runs().await?;
+    let mut c = read_config();
+    let installed = installed_tags();
+    let current = shown_tag(&c).unwrap_or_default();
+    let target = c.previous_engine.clone();
+    if !valid_tag(&target) || target == current || !installed.contains(&target) {
+        return Err("there is no previous version to go back to".into());
+    }
+    c.previous_engine = next_previous(&current, &target, &c.previous_engine, &installed);
+    c.selected = target;
+    write_config(&c)?;
+    Ok(get_state())
+}
+
+/// The folder versions go in for a folder the player picked: a drive's own path, never a network
+/// path, without `..`, and inside a `VIctoryBogdy` folder (made when the picked one is not it).
+fn install_dir_for(picked: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(picked.trim());
+    let text = p.display().to_string();
+    if !p.is_absolute() || text.starts_with(r"\\") || text.starts_with("//") || p.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        return Err("choose a folder on a local drive".into());
+    }
+    let named = p.file_name().is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("VIctoryBogdy"));
+    Ok(if named { p } else { p.join("VIctoryBogdy") })
+}
+
+/// Chooses the folder (or disk) new versions are installed in; empty goes back to the default.
+/// Versions already installed stay where they are and keep working.
+#[tauri::command]
+async fn set_install_dir(dir: String) -> Result<State, String> {
+    refuse_while_game_runs().await?;
+    let mut c = read_config();
+    c.install_dir = if dir.trim().is_empty() {
+        String::new()
+    } else {
+        let target = install_dir_for(&dir)?;
+        std::fs::create_dir_all(&target).map_err(|e| format!("cannot use that folder: {e}"))?;
+        // A folder the launcher cannot write in would only fail in the middle of an install.
+        let probe = target.join(format!(".write-test-{}", std::process::id()));
+        std::fs::write(&probe, b"x").map_err(|e| format!("cannot write in that folder: {e}"))?;
+        let _ = std::fs::remove_file(&probe);
+        target.display().to_string()
+    };
+    write_config(&c)?;
+    Ok(get_state())
+}
+
+/// Which stretch of card memory the start script's memory plan put this PC in. Information only:
+/// the script (ENV_AMD) decides; this repeats its thresholds to say which one applied.
+#[derive(Serialize)]
+struct VramTierInfo {
+    /// "low", "mid", "high", "unknown" or "na" (not an AMD start).
+    tier: &'static str,
+    vram_mb: u64,
+    /// The chosen version's script has the memory plan (`Get-BogdyVramPlan`): else it has no tiers.
+    plan_in_script: bool,
+    /// `VICTORY_VRAM_SAVING=0` in the launcher's environment turns the plan off.
+    saving_off: bool,
+}
+
+#[tauri::command]
+fn vram_tier_info() -> VramTierInfo {
+    let config = read_config();
+    let adapters = gpu_adapters();
+    let vendor = effective_vendor(&config.gpu_vendor, nvidia::detected_vendor(adapters));
+    let vram_mb = card_vram_mb(adapters, vendor);
+    let script = shown_tag(&config)
+        .and_then(|t| version_dir(&t).ok())
+        .and_then(|d| std::fs::read_to_string(d.join("scripts").join("ENV_AMD.ps1")).ok())
+        .unwrap_or_default();
+    VramTierInfo {
+        tier: if vendor == "AMD" { memory::vram_tier(vram_mb) } else { "na" },
+        vram_mb,
+        plan_in_script: script.contains("Get-BogdyVramPlan"),
+        saving_off: std::env::var("VICTORY_VRAM_SAVING").is_ok_and(|v| v.trim() == "0"),
+    }
+}
 /// A checked ZIP into `<root>\<tag>`: extraction, the program against its build manifest, the swap and
 /// the runtime the version needs for the chosen card. The installed folder.
 async fn install_checked_zip(tag: &str, root: &Path, zip_path: PathBuf, staging: PathBuf, emit: &(dyn Fn(Progress) + Send + Sync)) -> Result<PathBuf, String> {
@@ -1997,8 +2183,10 @@ async fn install_checked_zip(tag: &str, root: &Path, zip_path: PathBuf, staging:
         .await
         .map_err(|e| e.to_string())??;
     // Keep a verified repair source outside the version, even when offline.
-    if tag == ENGINE && providers::file_ok(&zip_path, ZIP_SHA) {
-        let _ = std::fs::rename(&zip_path, root.join(format!("{ZIP_SHA}.zip")));
+    if let Some(engine) = catalog::entry(&tag) {
+        if providers::file_ok(&zip_path, &engine.zip_sha256) {
+            let _ = std::fs::rename(&zip_path, root.join(format!("{}.zip", engine.zip_sha256)));
+        }
     }
     // The executable must be the one its build manifest names.
     let manifest: serde_json::Value = serde_json::from_str(
@@ -2153,7 +2341,7 @@ fn uninstall_release(tag: String) -> Result<State, String> {
         return Err("invalid version".into());
     }
     game_blocks_versions()?;
-    let dir = versions_dir()?.join(&tag);
+    let dir = version_dir(&tag)?;
     if dir.is_dir() {
         std::fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -2570,7 +2758,7 @@ fn build_report() -> String {
     let pc: Option<advice::PcInfo> = pc_file().ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok());
     let settings = read_settings();
     let tag = history.last().map_or(c.selected.as_str(), |s| s.tag.as_str());
-    let built = versions_dir().ok().filter(|_| valid_tag(tag)).and_then(|d| built_for(&d.join(tag)));
+    let built = version_dir(tag).ok().filter(|_| valid_tag(tag)).and_then(|d| built_for(&d));
     perf::report(
         &perf::ReportInput {
             launcher: LAUNCHER_VERSION,
@@ -2682,7 +2870,7 @@ fn start_script(tag: &str) -> Result<(PathBuf, String), String> {
     if !valid_tag(tag) {
         return Err("invalid version".into());
     }
-    let dir = versions_dir()?.join(tag);
+    let dir = version_dir(tag)?;
     let text = start_source(&dir).map_err(|_| "this version is not installed")?;
     Ok((dir, text))
 }
@@ -3002,7 +3190,7 @@ fn start_plan(tag: &str, prepared: Option<bool>, safe: bool) -> Result<StartPlan
     if !game_ok(&config.game_dir) {
         return Err("choose the folder that holds game_scarlett_master.exe first".into());
     }
-    let dir = versions_dir()?.join(&tag);
+    let dir = version_dir(&tag)?;
     let exe = dir.join("victory-amd.exe");
     let script = dir.join("scripts").join("PLAY_AMD.ps1");
     if !exe.is_file() || !script.is_file() {
@@ -3304,7 +3492,7 @@ fn play(app: AppHandle, tag: String, prepared: Option<bool>, safe: Option<bool>)
 
 /// The chosen mod menu (Off / Kerosene / Bogdy Menu) into the version's `mods` folder, the other one out.
 fn sync_mods(tag: &str) -> Result<(), String> {
-    let dir = versions_dir()?.join(tag);
+    let dir = version_dir(tag)?;
     menus::sync_into(&menus::store()?, &dir).map_err(|e| format!("mod menu: {e}"))
 }
 
@@ -3354,7 +3542,7 @@ fn webmods_open(app: AppHandle, id: String) -> Result<(), String> {
 
 /// Folders of the installed game versions (they may bring a Bogdy Menu zip in `mods`).
 fn installed_version_dirs() -> Vec<PathBuf> {
-    versions_dir().map(|d| installed_tags().iter().map(|t| d.join(t)).collect()).unwrap_or_default()
+    installed_tags().iter().filter_map(|t| version_dir(t).ok()).collect()
 }
 
 /// "off", "kerosene" or "bogdy" (installed): the menu the next start puts in the game.
@@ -3848,6 +4036,10 @@ pub fn run() {
             memory_advice,
             save_settings,
             list_releases,
+            engine_update,
+            rollback_engine,
+            set_install_dir,
+            vram_tier_info,
             install_release,
             uninstall_release,
             play,
@@ -4900,10 +5092,11 @@ mod local_release_tests {
             assert!(valid_tag(tag) && providers::is_v22_or_later(tag) && providers::is_v24_or_later(tag), "{tag}");
         }
         assert!(!providers::is_v24_or_later("v2.3.0") && !providers::is_v24_or_later("v2.2.0-test1"));
-        // A test comes before its release and after the version before.
+        // A test comes before its release and after the version before; a release candidate after
+        // every test of its version (whatever the numbers), still before the release.
         let mut tags = vec!["v2.4.0", "v2.4.0-rc.1", "v2.3.0", "v2.4.0-test3", "v2.4.0-test10"];
         tags.sort_by_key(|t| version_key(t));
-        assert_eq!(tags, ["v2.3.0", "v2.4.0-rc.1", "v2.4.0-test3", "v2.4.0-test10", "v2.4.0"]);
+        assert_eq!(tags, ["v2.3.0", "v2.4.0-test3", "v2.4.0-test10", "v2.4.0-rc.1", "v2.4.0"]);
     }
 
     #[test]
