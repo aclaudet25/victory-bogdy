@@ -1605,7 +1605,24 @@ fn gtahub_live_install() {
         std::fs::remove_dir_all(&root).unwrap();
     });
 }
-/// Whether this processor is one the znver2 builds are made for: they hold SSE4a, which Intel
+
+#[test]
+#[ignore = "Downloads the official V2.5.0 release into a temporary directory"]
+fn gtahub_live_install_v250() {
+    tauri::async_runtime::block_on(async {
+        let engine = catalog::entry("v2.5.0").unwrap();
+        let tag = engine.tag.as_str();
+        let root = std::env::temp_dir().join(format!("victory-gtahub-test250-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let path = root.join("v2.5.0.zip.part");
+        download_engine(&engine, &path, |_, _| {}).await.unwrap();
+        let dir = install_checked_zip(tag, &root, path, root.join("stage"), &|_| {}).await.unwrap();
+        assert_eq!(sha256_file(&dir.join("victory-amd.exe")).unwrap(), "c65f9bd6954e8eb4e6e6829306ce56f2aef4939e7f18e5d30e713796220a34aa");
+        assert!(providers::file_ok(&root.join(format!("{}.zip", engine.zip_sha256)), &engine.zip_sha256));
+        assert!(!providers::runtime_repair_needed(tag, &dir, "AMD"));
+        std::fs::remove_dir_all(&root).unwrap();
+    });
+}/// Whether this processor is one the znver2 builds are made for: they hold SSE4a, which Intel
 /// never had, and may hold what came with Zen 2 ([`zen2_marks`]).
 fn runs_znver2() -> bool {
     #[cfg(target_arch = "x86_64")]
