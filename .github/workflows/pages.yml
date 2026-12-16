@@ -1,0 +1,36 @@
+name: Publish website
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the link preview (binaries stay out of Git)
+        run: |
+          google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1200,630 --screenshot="$PWD/site/preview.png" "file://$PWD/site/preview.html"
+          test -s site/preview.png
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  # A job of its own: GitHub can list the upload a moment late, and a failed deployment can be run again alone.
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
