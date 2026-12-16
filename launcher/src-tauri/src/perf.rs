@@ -341,9 +341,13 @@ pub fn compare(history: &[Session]) -> Vec<CompareRow> {
     rows
 }
 
+/// Hexadecimal runs up to this many digits are kept by [`sanitize`]: pipeline keys (16) and shader hashes (32).
+const MAX_KEPT_HEX: usize = 32;
+
 /// Removes what could identify the player: the values of the folders and names
 /// given (user profile, local app data, game folder, user and machine name),
-/// any `C:\Users\<name>` left, and long hexadecimal identifiers.
+/// any `C:\Users\<name>` left, and long hexadecimal identifiers (more than 32 digits: the 16 and 32 digit hashes of
+/// pipelines and shaders are not personal and stay readable in a crash report).
 pub fn sanitize(text: &str, secrets: &[String]) -> String {
     let mut out = text.to_string();
     let mut secrets: Vec<&String> = secrets.iter().filter(|s| s.trim().len() >= 3).collect();
@@ -354,7 +358,7 @@ pub fn sanitize(text: &str, secrets: &[String]) -> String {
     }
     // Any user folder left, emails, tokens and keys ([`crate::redact`]).
     let result = crate::redact::personal(&out);
-    // Long hexadecimal runs (machine or device identifiers, GUIDs' parts).
+    // Long hexadecimal runs (machine or device identifiers, digests): hashes of 16 to 32 digits are kept.
     let mut clean = String::with_capacity(result.len());
     let mut run = String::new();
     for c in result.chars().chain(std::iter::once(' ')) {
@@ -362,7 +366,7 @@ pub fn sanitize(text: &str, secrets: &[String]) -> String {
             run.push(c);
             continue;
         }
-        if run.len() >= 16 && run.chars().any(|c| c.is_ascii_alphabetic()) {
+        if run.len() > MAX_KEPT_HEX && run.chars().any(|c| c.is_ascii_alphabetic()) {
             clean.push_str("<id>");
         } else {
             clean.push_str(&run);
@@ -535,13 +539,24 @@ mod tests {
         let users = |name: &str| format!("C:{0}Users{0}{name}", '\\');
         let machine = ["DESK", "TOP-ABC123"].concat();
         let secrets = vec![users("Pepe"), "Pepe".to_string(), machine.clone(), "D:\\Juegos\\GTA6".to_string()];
-        let text = format!("log {}\\AppData\\x.log on {machine}, game d:\\juegos\\gta6\\a.exe, other {}\\y, id 0123456789abcdef0123, pepe said hi, fps 20.5", users("Pepe"), users("Ana"));
+        let text = format!("log {}\\AppData\\x.log on {machine}, game d:\\juegos\\gta6\\a.exe, other {}\\y, id 0123456789abcdef0123456789abcdef01234567, pepe said hi, fps 20.5", users("Pepe"), users("Ana"));
         let clean = sanitize(&text, &secrets);
-        for bad in ["Pepe", "pepe", "DESKTOP", "Juegos", "juegos", "Ana", "0123456789abcdef0123"] {
+        for bad in ["Pepe", "pepe", "DESKTOP", "Juegos", "juegos", "Ana", "0123456789abcdef0123456789abcdef01234567"] {
             assert!(!clean.contains(bad), "{bad} left in {clean}");
         }
         assert!(clean.contains("fps 20.5"), "{clean}");
         assert!(clean.contains("C:\\Users\\<user>\\y"), "{clean}");
+    }
+
+    #[test]
+    fn pipeline_and_shader_hashes_stay_readable_in_a_report() {
+        let text = "pipeline=06a8af4c912176a2 shader 359a2b2b47e5556a91857601272094a7 id 0123456789abcdef0123456789abcdef0 end";
+        let clean = sanitize(text, &[]);
+        assert!(clean.contains("06a8af4c912176a2"), "{clean}");
+        assert!(clean.contains("359a2b2b47e5556a91857601272094a7"), "{clean}");
+        // 33 digits and more (digests, machine ids) are still hidden.
+        assert!(!clean.contains("0123456789abcdef0123456789abcdef0"), "{clean}");
+        assert!(clean.contains("<id>"), "{clean}");
     }
 
     #[test]

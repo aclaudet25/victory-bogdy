@@ -91,6 +91,11 @@ pub fn is_v24_or_later(tag: &str) -> bool {
     at_least(tag, (2, 4, 0))
 }
 
+/// The same for 2.5.0: its scripts turn the Play page's frame generator into a start value (F10 rows stay free).
+pub fn is_v25_or_later(tag: &str) -> bool {
+    at_least(tag, (2, 5, 0))
+}
+
 fn at_least(tag: &str, min: (u64, u64, u64)) -> bool {
     let core = tag.strip_prefix('v').unwrap_or(tag);
     let core = core.split(['-', '+']).next().unwrap_or("");
@@ -104,8 +109,9 @@ fn at_least(tag: &str, min: (u64, u64, u64)) -> bool {
 /// Whether the launcher should fetch the runtime of `tag` before a start, for the card
 /// `vendor` ("AMD" or "NVIDIA") chosen on the Play page.
 pub fn runtime_repair_needed(tag: &str, version: &Path, vendor: &str) -> bool {
-    if tag == crate::ENGINE {
-        return vc_runtime_missing(version) || !missing_base(version).is_empty()
+    // A version of the catalog: its libraries are the ones its own package holds (checked below).
+    if let Some(engine) = crate::catalog::entry(tag) {
+        return vc_runtime_missing(version) || !missing_base(version, &engine).is_empty()
             || (vendor == "NVIDIA" && !nv_ready(version));
     }
     if is_v22_or_later(tag) {
@@ -117,9 +123,9 @@ pub fn runtime_repair_needed(tag: &str, version: &Path, vendor: &str) -> bool {
 
 /// Fetches what `tag` lacks for `vendor` (see [`runtime_repair_for`]).
 pub async fn install_runtime(client: &reqwest::Client, tag: &str, version: &Path, vendor: &str) -> Result<(), String> {
-    if tag == crate::ENGINE {
+    if let Some(engine) = crate::catalog::entry(tag) {
         install_vc_runtime(client, version).await?;
-        repair_base(version).await?;
+        repair_base(version, &engine).await?;
         // DLSS is optional: without it the game scales with FSR, so a failed download never blocks PLAY.
         if vendor == "NVIDIA" && !nv_ready(version) {
             let _ = crate::nvidia::repair(version).await;
@@ -142,7 +148,8 @@ const V22_SDL3_ARCHIVE: &str = "274a51d063f1e66dc4a529af80e52e5f9de382be3f045b84
 const V22_SDL3_FILE: &str = "6cffcf8abea2d0368ac7685e1e9bdf02a4f8d02bc33f623801f5898de70c9aa1";
 const V22_SDL3_LICENSE: &str = "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd";
 
-/// Intel XeSS SDK 3.0.2 (official Intel release; archive SHA-256 checked 2026-12-12). The
+/// Intel XeSS libraries (official Intel release; archive SHA-256 checked 2026-12-12): libxess 2.0.2.68,
+/// libxess_fg 1.3.1.78, libxell 1.3.2.10 (the files' own versions, read from the DLLs; an older note named the package "SDK 3.0.2"). The
 /// V2.2 engine loads XeSS upscaling and XeSS frame generation from `xess\` beside the program, on
 /// any card, so these files are shared by AMD and NVIDIA.
 const V22_XESS_ARCHIVE: &str = "88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990";
@@ -185,8 +192,14 @@ pub fn v22_pins(vendor: &str) -> Vec<(&'static str, &'static str)> {
 const V20_FSR_DIR_NAMES: [&str; 3] = ["fsr/amd_fidelityfx_loader_dx12.dll", "fsr/amd_fidelityfx_upscaler_dx12.dll", "fsr/amd_fidelityfx_framegeneration_dx12.dll"];
 
 // V2.4.0 ships FSR and XeSS for every GPU. DLSS is optional.
-fn missing_base(version: &Path) -> Vec<(&'static str, &'static str)> {
-    v22_pins("AMD").into_iter().filter(|(name, hash)| !file_ok(&version.join(name), hash)).collect()
+/// The libraries to check: the catalog entry's own list when it has one, else V2.2's pins.
+fn base_files(engine: &crate::catalog::Engine) -> Vec<(String, String)> {
+    crate::catalog::base_pins(engine)
+        .unwrap_or_else(|| v22_pins("AMD").into_iter().map(|(n, h)| (n.to_string(), h.to_string())).collect())
+}
+
+fn missing_base(version: &Path, engine: &crate::catalog::Engine) -> Vec<(String, String)> {
+    base_files(engine).into_iter().filter(|(name, hash)| !file_ok(&version.join(name), hash)).collect()
 }
 
 fn nv_ready(version: &Path) -> bool {
@@ -194,18 +207,18 @@ fn nv_ready(version: &Path) -> bool {
 }
 
 /// A failed download never removes a working library or replaces user settings.
-async fn repair_base(version: &Path) -> Result<(), String> {
-    let missing = missing_base(version);
+async fn repair_base(version: &Path, engine: &crate::catalog::Engine) -> Result<(), String> {
+    let missing = missing_base(version, engine);
     if missing.is_empty() {
         return Ok(());
     }
     let root = version.parent().ok_or("Missing versions directory")?;
-    let archive = root.join(format!("{}.zip", crate::ZIP_SHA));
-    if !file_ok(&archive, crate::ZIP_SHA) {
+    let archive = root.join(format!("{}.zip", engine.zip_sha256));
+    if !file_ok(&archive, &engine.zip_sha256) {
         let temp = root.join(format!(".repair-{}", std::process::id()));
         std::fs::create_dir(&temp).map_err(|e| format!("GTAHub repair: {e}"))?;
         let part = temp.join("engine.zip.part");
-        let result = crate::download_engine(&crate::pinned_engine(), &part, |_, _| {}).await;
+        let result = crate::download_engine(engine, &part, |_, _| {}).await;
         let result = result.and_then(|_| std::fs::rename(&part, &archive).map_err(|e| e.to_string()));
         let _ = std::fs::remove_file(&part);
         let _ = std::fs::remove_dir(&temp);
@@ -216,20 +229,20 @@ async fn repair_base(version: &Path) -> Result<(), String> {
         let file = std::fs::File::open(archive).map_err(|e| e.to_string())?;
         let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
         for (name, hash) in missing {
-            let path = version.join(name);
+            let path = version.join(&name);
             let dir = path.parent().ok_or("Invalid library path")?;
             if dir.is_symlink() || path.is_symlink() {
                 return Err(format!("Unexpected link: {name}"));
             }
             let mut data = Vec::new();
-            zip.by_name(name).map_err(|e| format!("{name}: {e}"))?.take(96 << 20)
+            zip.by_name(&name).map_err(|e| format!("{name}: {e}"))?.take(96 << 20)
                 .read_to_end(&mut data).map_err(|e| e.to_string())?;
             if sha256(&data) != hash {
                 return Err(format!("{name}: SHA-256 mismatch"));
             }
             crate::game_blocks_versions()?;
             write_runtime(&path, &data, true)?;
-            if !file_ok(&path, hash) {
+            if !file_ok(&path, &hash) {
                 return Err(format!("Verification failed: {name}"));
             }
         }

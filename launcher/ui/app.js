@@ -13,7 +13,7 @@ const STRINGS = {
     'pic.s': 'Series S sin FSR', 'pic.x': 'Series X (por defecto del juego)', 'pic.1080fsr': '1440p (escena 1080p) + AMD FSR (+FG)',
     'play.quality': 'Calidad de imagen', 'q.perf': 'Rendimiento (AMD FSR)', 'q.native': 'Calidad (nativa, menos FPS)', 'q.native22': 'Calidad (FSR Calidad, 1/1.5)',
     'play.amdProfile': 'Perfil AMD', 'play.amdDefault': 'Estándar', 'play.amdNitidez': 'Nitidez',
-    'play.amdProfileNote': 'Texturas más nítidas, con reverberación de convolución desactivada.',
+    'play.amdProfileNote': 'Texturas más nítidas, con reverberación de convolución desactivada. Si notas el volumen del teléfono bajo en las llamadas, prueba el perfil Estándar (sin comprobar en partida).',
     'play.ultrawide': 'Ultrapanorámico (21:9, 32:9)', 'play.ultrawideAuto': 'Auto: en pantallas más anchas que 16:9', 'play.ultrawideOn': 'Sí: la forma de tu pantalla', 'play.ultrawideOff': 'No', 'play.ultrawideNote': 'Una resolución que elijas en el menú F10 se usa exacta y manda sobre la de «Imagen» hasta que cambies la imagen aquí.',
     'play.vehicleCamera': 'Centrado de cámara del vehículo', 'play.cameraGame': 'Usar el ajuste de F1', 'play.cameraAuto': 'Automático', 'play.cameraOn': 'Activado', 'play.cameraOff': 'Desactivado',
     's.rt': 'Ray tracing', 'play.fg': 'Generación de fotogramas', 'fg.fsr': 'AMD FSR 2X', 'fg.xess': 'XeSS', 'fg.off': 'Apagada', 'settings.rtnote': 'Más calidad de luz, sombras y reflejos; cuesta unos 5 FPS. La primera vez prepara sus shaders.',
@@ -51,7 +51,7 @@ const STRINGS = {
     'pic.s': 'Series S without FSR', 'pic.x': 'Series X (game default)', 'pic.1080fsr': '1440p (1080p scene) + AMD FSR (+FG)',
     'play.quality': 'Image quality', 'q.perf': 'Performance (AMD FSR)', 'q.native': 'Quality (native, fewer FPS)', 'q.native22': 'Quality (FSR Quality, 1/1.5)',
     'play.amdProfile': 'AMD profile', 'play.amdDefault': 'Standard', 'play.amdNitidez': 'Nitidez',
-    'play.amdProfileNote': 'Sharper textures with convolution reverb disabled.',
+    'play.amdProfileNote': 'Sharper textures with convolution reverb disabled. If the phone volume in calls sounds low, try the Standard profile (not verified in game).',
     'play.ultrawide': 'Ultrawide (21:9, 32:9)', 'play.ultrawideAuto': 'Auto: on screens wider than 16:9', 'play.ultrawideOn': 'On: your screen\u2019s shape', 'play.ultrawideOff': 'Off', 'play.ultrawideNote': 'A resolution you pick in the F10 menu is used exactly and wins over the \u201cPicture\u201d one until you change the picture here.',
     'play.vehicleCamera': 'Vehicle camera auto-center', 'play.cameraGame': 'Use the F1 setting', 'play.cameraAuto': 'Automatic', 'play.cameraOn': 'On', 'play.cameraOff': 'Off',
     's.rt': 'Ray tracing', 'play.fg': 'Frame generation', 'fg.fsr': 'AMD FSR 2X', 'fg.xess': 'XeSS', 'fg.off': 'Off', 'settings.rtnote': 'Better light, shadows and reflections; costs about 5 FPS. The first time it prepares its shaders.',
@@ -231,6 +231,48 @@ Object.assign(STRINGS.en, {
   'lvl.low': 'Low', 'lvl.medium': 'Medium', 'lvl.high': 'High', 'lvl.recommended': 'Recommended for your PC',
   'lvl.note': 'A starting point by your PC\u2019s and card\u2019s memory, not a measurement. It changes only what is listed and only when you press; the rest stays as it is.',
   'lvl.ask': 'Set the {level} level? It changes: {changes}. If the picture changes, pipelines have to be prepared again.',
+});
+
+// Guided report: ZIP, then the GTAHub issue (launcher 1.8.0).
+Object.assign(STRINGS.es, {
+  'rep.title': 'Informar de un problema', 'rep.kind': 'Tipo de incidencia',
+  'rep.k.crash': 'Crash (el juego se cierra)', 'rep.k.bug': 'Otro fallo', 'rep.k.perf': 'Rendimiento',
+  'rep.note': 'Qué pasó (opcional)', 'rep.crashbtn': 'Informar de un crash', 'rep.problem': 'Informar de este problema',
+  'rep.step1': 'Paso 1: crear el informe', 'rep.step2': 'Paso 2: abrir la incidencia',
+  'rep.help': 'Arrastra el ZIP a la incidencia; hace falta una cuenta gratuita de GTAHub. Nada se envía solo: el informe se queda en Documentos y la incidencia se abre en tu navegador para que la revises y la envíes tú. Se quitan nombres de usuario, correos y claves; no incluye archivos del juego ni partidas.',
+  'rep.issue': 'Abrir incidencia en GTAHub', 'rep.folder': 'Abrir carpeta del informe', 'rep.copy': 'Copiar ruta',
+  'rep.last': 'Último cierre del motor: {reason}.', 'rep.nolog': 'El motor no ha dejado crashes.log: se usará lo que haya.',
+  'rep.dump': 'Incluir volcado de crash (puede pesar unos MB; sin datos personales)',
+  'rep.dump.none': 'No hay volcado de crash guardado.',
+  'rep.dump.size': 'Volcado guardado: {mb} MB (máximo {limit} MB). Si el ZIP pasa de unos {warn} MB, GTAHub puede rechazarlo (límite por defecto de Forgejo; el de GTAHub no está comprobado): crea el informe otra vez sin la casilla.',
+  'rep.made': 'Creado: {name} ({size})',
+  'rep.dump.included': 'incluye el volcado', 'rep.dump.missing': 'no había volcado', 'rep.dump.too_big': 'volcado demasiado grande: no se incluyó',
+  'rep.dump.personal': 'el volcado lleva datos tuyos: no se incluyó',
+  'rep.big': 'Pesa {mb} MB: si GTAHub lo rechaza (unos {warn} MB por defecto), créalo otra vez sin el volcado.',
+  'rep.offer': 'Informe creado. ¿Abrir ahora la incidencia en GTAHub? Arrastra el ZIP a la incidencia; hace falta una cuenta gratuita de GTAHub.',
+  'rep.opened': 'Se abrió GTAHub: revisa el texto y envíalo tú si quieres.',
+  'rep.nozip': 'Aún no hay informe: pulsa el paso 1.', 'rep.copied': 'Ruta copiada.',
+  'inst.fail': 'La instalación falló: ',
+});
+Object.assign(STRINGS.en, {
+  'rep.title': 'Report a problem', 'rep.kind': 'Kind of issue',
+  'rep.k.crash': 'Crash (the game closes)', 'rep.k.bug': 'Other fault', 'rep.k.perf': 'Performance',
+  'rep.note': 'What happened (optional)', 'rep.crashbtn': 'Report a crash', 'rep.problem': 'Report this problem',
+  'rep.step1': 'Step 1: create the report', 'rep.step2': 'Step 2: open the issue',
+  'rep.help': 'Drag the ZIP onto the issue; a free GTAHub account is needed. Nothing is sent by itself: the report stays in Documents and the issue opens in your browser for you to read and submit. User names, email addresses and keys are removed; no game files or saved games are in it.',
+  'rep.issue': 'Open issue on GTAHub', 'rep.folder': 'Open report folder', 'rep.copy': 'Copy path',
+  'rep.last': "The engine's last close: {reason}.", 'rep.nolog': 'The engine left no crashes.log: what there is will be used.',
+  'rep.dump': 'Include crash dump (may weigh a few MB; no personal data)',
+  'rep.dump.none': 'No crash dump is saved.',
+  'rep.dump.size': "Saved dump: {mb} MB (at most {limit} MB). If the ZIP goes over about {warn} MB, GTAHub may reject it (Forgejo's default limit; GTAHub's own is not checked): make the report again with the box off.",
+  'rep.made': 'Created: {name} ({size})',
+  'rep.dump.included': 'the dump is in', 'rep.dump.missing': 'there was no dump', 'rep.dump.too_big': 'dump too big: left out',
+  'rep.dump.personal': 'the dump holds your own data: left out',
+  'rep.big': 'It weighs {mb} MB: if GTAHub rejects it (about {warn} MB by default), make it again without the dump.',
+  'rep.offer': 'Report created. Open the GTAHub issue now? Drag the ZIP onto the issue; a free GTAHub account is needed.',
+  'rep.opened': 'GTAHub opened: read the text and submit it yourself if you want.',
+  'rep.nozip': 'No report yet: press step 1.', 'rep.copied': 'Path copied.',
+  'inst.fail': 'The installation failed: ',
 });
 
 // "Create report" (ZIP).
@@ -554,7 +596,7 @@ function renderSettings() {
   });
   const note = $('#settings-version');
   if (note) { note.hidden = !state.config.selected; note.textContent = t('settings.version') + versionLabel(state.config.selected); }
-  $('#game-dir').value = state.config.game_dir; $('#tables-path').value = state.config.tables_path;
+  $('#game-dir').value = state.config.game_dir; $('#install-dir').value = state.versions_path || ''; $('#tables-path').value = state.config.tables_path;
   $('#skip-prep').checked = state.config.skip_preparation;
   $('#skip-intro').checked = !!state.config.skip_intro;
   $('#cpu-build').value = state.config.cpu_build || '';
@@ -645,23 +687,47 @@ function versionLabel(tag) {
   return tag === 'v2.2.0' || tag === 'v2.2.0-carreteras' ? 'v2.20' : tag;
 }
 
-function newerCore(installed, candidate) {
-  const core = tag => /^v?(\d+)\.(\d+)\.(\d+)/.exec(tag || '')?.slice(1).map(Number);
-  const a = core(installed), b = core(candidate);
-  if (!a || !b) return false;
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return false;
-}
-function showNewVersion() {
-  const box = $('#new-version'); if (!box || !state || !releases.length) return;
-  // The newest release, never a beta (betas are offered on their own tab).
-  const newest = latestRelease();
-  if (!newest || !newest.installable || state.installed.some(tag => newerCore(tag, newest.tag)) || state.installed.includes(newest.tag)) { box.hidden = true; return; }
-  box.hidden = false; box.replaceChildren(document.createTextNode(`${t('newVersion')}${newest.name} `));
-  const b = document.createElement('button'); b.className = 'ghost'; b.textContent = t('installNew');
-  b.onclick = () => { show('versions'); install(newest.tag); }; box.append(b);
+// The launcher is updated first (its own notice), then the engine: the engine notice waits for the
+// launcher check and stays away while a launcher update is pending.
+let launcherChecked = false, launcherPending = false;
+// A newer engine than the one played, from the catalog: never installed without the player's click.
+async function showNewVersion() {
+  const box = $('#new-version'); if (!box || !state || !launcherChecked) return;
+  box.hidden = true;
+  if (launcherPending || busy.size) return;
+  let u = null;
+  try { u = await invoke('engine_update', { lang }); } catch { /* offline: nothing to say */ }
+  if (!u || launcherPending || busy.size) return;
+  const parts = [document.createTextNode(`${t('engUpd')}${u.name}${u.channel === 'stable' ? '' : ` (${t('ch.' + u.channel)})`} · ${(u.size / 1048576).toFixed(0)} MB. `)];
+  const info = document.createElement('span'); info.className = 'muted small';
+  info.textContent = [u.notes, t('engUpd.keep'), u.reprepare ? t('engUpd.reprep') : ''].filter(Boolean).join(' ');
+  parts.push(info, document.createTextNode(' '));
+  if (u.launcher_too_old) {
+    const w = document.createElement('b'); w.textContent = t('engUpd.launcher'); parts.push(w);
+  } else {
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = t('engUpd.btn');
+    b.onclick = () => { show('versions'); install(u.tag); };
+    parts.push(b);
+  }
+  box.replaceChildren(...parts); box.hidden = false;
 }
 
+// A newer Bogdy Menu in the menu's own repository: said once the launcher check is done, installed on a click.
+async function showMenuUpdate() {
+  const box = $('#menu-update'); if (!box || !launcherChecked) return;
+  box.hidden = true;
+  if (launcherPending) return;
+  let u = null;
+  try { u = await invoke('menu_update'); } catch { /* offline */ }
+  if (!u) return;
+  const b = document.createElement('button'); b.className = 'ghost'; b.textContent = t('menuUpd.btn');
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await invoke('mods_install', { id: 'bogdy' }); toast(t('menuUpd.done'), 'ok'); box.hidden = true; }
+    catch (e) { toast(errText(e), 'err'); b.disabled = false; }
+  };
+  box.replaceChildren(document.createTextNode(`${t('menuUpd')}${u[0]} (${u[1]}). `), b); box.hidden = false;
+}
 // The values the chosen version takes for a key (its PLAY_AMD.ps1 table; the launcher's own without one).
 const allowedOf = (key) => (state && state.allowed && state.allowed[key]) || [];
 // A switch's "off": the first of its values (`0|`: "0", else unset) the version takes.
@@ -740,8 +806,8 @@ function renderReleases() {
   }
 }
 
-async function loadReleases() {
-  try { releases = await invoke('list_releases'); renderReleases(); showNewVersion(); }
+async function loadReleases(force = false) {
+  try { releases = await invoke('list_releases', { lang, force }); renderReleases(); showNewVersion(); }
   catch (e) {
     const list = $('#release-list');
     if (!releases.length) list.textContent = t('netErr') + String(e);
@@ -767,7 +833,9 @@ async function install(tag) {
         if (!(await ensureRuntime(tag))) { showPrep(t('pre.rtblock'), 0); return; }
         await invoke('prepare_version', { tag });
       } catch (e) {
-        showPrep(String(e) === 'cancelled' ? t('prep.cancelled') : t('prep.fail') + errText(e), 0);
+        const stopped = String(e) === 'cancelled';
+        showPrep(stopped ? t('prep.cancelled') : t('prep.fail') + errText(e), 0, '', !stopped);
+        if (!stopped) repProblem = String(e);
         return;
       } finally {
         preparing = false;
@@ -777,7 +845,11 @@ async function install(tag) {
     }
     toast(`${versionLabel(tag)} ✓`, 'ok');
   }
-  catch (e) { toast(errText(e), 'err'); }
+  catch (e) {
+    toast(errText(e), 'err');
+    // A download or install that failed: the problem can be reported with the same guided flow.
+    repProblem = String(e); showPrep(t('inst.fail') + errText(e), 0, '', true);
+  }
   finally { busy.delete(tag); renderReleases(); renderChecks(); showNewVersion(); loadExperiments(); }
 }
 
@@ -809,6 +881,7 @@ async function checkUpdate() {
   try {
     const v = await invoke('launcher_update');
     if (!v) return;
+    launcherPending = true;
     const el = $('#launcher-update'); el.hidden = false; el.replaceChildren(document.createTextNode(t('updateAvail') + v + ' '));
     const now = document.createElement('button'); now.className = 'ghost'; now.textContent = t('updateNow');
     now.onclick = async () => {
@@ -820,6 +893,7 @@ async function checkUpdate() {
     const b = document.createElement('button'); b.className = 'ghost'; b.textContent = t('openReleases');
     b.onclick = () => invoke('open_link', { which: 'releases' }); el.append(now, document.createTextNode(' '), b);
   } catch { /* offline: nothing to say */ }
+  finally { launcherChecked = true; showNewVersion(); showMenuUpdate(); }
 }
 
 function wire() {
@@ -835,7 +909,7 @@ function wire() {
   $('#m-refresh').onclick = loadMobile;
   $$('.lang button').forEach((b) => { b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('lang', lang); } catch {} applyLang(); }; });
   $$('.tab').forEach((b) => { b.onclick = () => { filter = b.dataset.filter; $$('.tab').forEach((x) => x.classList.toggle('active', x === b)); renderReleases(); }; });
-  $('#btn-refresh').onclick = loadReleases;
+  $('#btn-refresh').onclick = () => loadReleases(true);
   $('#play-picture').onchange = async (e) => {
     if (!state?.self_contained) return saveSettings({ VICTORY_MENU_PICTURE: e.target.value });
     try { state = await invoke('set_own_picture', { picture: e.target.value }); renderSettings(); renderChecks(); }
@@ -845,6 +919,11 @@ function wire() {
   $('#play-version').onchange = async (e) => { await saveConfig({ selected: e.target.value }); loadExperiments(); loadCache(); loadPreplay(); };
   window.addEventListener('focus', refreshState);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshState(); });
+  // The window's own animations rest while it is hidden or out of focus (the game is in front): html.still.
+  const ambient = () => document.documentElement.classList.toggle('still', document.hidden || !document.hasFocus());
+  ['focus', 'blur'].forEach((ev) => window.addEventListener(ev, ambient));
+  document.addEventListener('visibilitychange', ambient);
+  ambient();
   $('#experiment').onchange = (e) => saveConfig({ experiment: e.target.value });
   $('#cpu-build').onchange = async (e) => { await saveConfig({ cpu_build: e.target.value }); toast(t('build.again'), 'ok'); loadReleases(); };
   $('#skip-prep').onchange = (e) => saveConfig({ skip_preparation: e.target.checked });
@@ -881,6 +960,14 @@ function wire() {
     const dir = await T.dialog.open({ directory: true, title: t('settings.game') });
     if (dir) { if (!await saveConfig({ game_dir: dir })) return; if (!state.game_ok) toast('game_scarlett_master.exe ✗', 'err'); else toast(t('saved'), 'ok'); }
   };
+  $('#pick-install').onclick = async () => {
+    const dir = await T.dialog.open({ directory: true, title: t('install.label') });
+    if (!dir) return;
+    try { state = await invoke('set_install_dir', { dir }); renderSettings(); toast(t('install.saved'), 'ok'); } catch (e) { toast(errText(e), 'err'); }
+  };
+  $('#reset-install').onclick = async () => {
+    try { state = await invoke('set_install_dir', { dir: '' }); renderSettings(); toast(t('install.saved'), 'ok'); } catch (e) { toast(errText(e), 'err'); }
+  };
   $('#pick-tables').onclick = async () => {
     const f = await T.dialog.open({ title: t('settings.tables'), filters: [{ name: 'BCPack', extensions: ['bin'] }] });
     // The launcher keeps only a real table file: anything else comes back empty.
@@ -916,7 +1003,14 @@ function wire() {
   $('#btn-apply-rec').onclick = applyRecommendation;
   $('#btn-report-view').onclick = async () => { await beforeReport(); const pre = $('#perf-report'); pre.textContent = await invoke('perf_report'); pre.hidden = false; };
   $('#btn-report-copy').onclick = copyReport;
-  $('#btn-report-zip').onclick = createReport;
+  $('#btn-report-zip').onclick = () => openReport('bug');
+  $('#btn-report-crash').onclick = () => openReport('crash');
+  $('#prep-report').onclick = () => openReport('bug', repProblem);
+  $('#rep-make').onclick = makeReport;
+  $('#rep-issue').onclick = openIssueFor;
+  $('#rep-folder').onclick = openReportFolder;
+  $('#rep-copy').onclick = copyReportPath;
+  $('#rep-close').onclick = () => $('#report-dialog').close();
   $('#btn-report-issue').onclick = async () => { try { const played = await beforeReport(); if (!played) return; await invoke('open_issue'); toast(t('perf.issueNote'), 'ok'); } catch (e) { toast(String(e), 'err'); } };
   $('#clean-scan').onclick = scanClean;
   $('#clean-delete').onclick = deleteClean;
@@ -948,13 +1042,15 @@ function renderProfiles(keep) {
 function renderRollback() {
   const b = $('#btn-rollback'); if (!b || !state) return;
   const tags = state.installed; const at = tags.indexOf($('#play-version').value);
-  const prev = at > 0 ? tags[at - 1] : null;
+  const kept = state.config.previous_engine;
+  const prev = kept && kept !== $('#play-version').value && tags.includes(kept) ? kept : (at > 0 ? tags[at - 1] : null);
   b.hidden = !prev || preparing;
-  if (prev) { b.textContent = t('rollback') + versionLabel(prev); b.onclick = async () => { await saveConfig({ selected: prev }); $('#play-version').value = prev; loadExperiments(); startGame(prev); }; }
+  if (prev) { b.textContent = t('rollback') + versionLabel(prev); b.onclick = async () => { try { state = await invoke('rollback_engine', { tag: prev }); } catch (e) { toast(errText(e), 'err'); return; } renderSettings(); renderChecks(); $('#play-version').value = prev; loadExperiments(); startGame(prev); }; }
 }
 
-function showPrep(text, pct, tag = '') {
+function showPrep(text, pct, tag = '', problem = false) {
   const panel = $('#prep'), bar = $('#prep-bar');
+  $('#prep-report').hidden = !problem;
   const pending = pct == null;
   const n = pending ? 0 : Math.max(0, Math.min(100, pct));
   const digits = n > 0 && n < 100 ? Math.min(99.9, Math.floor(n * 10) / 10) : n;
@@ -1074,7 +1170,8 @@ async function startGame(tag, skip = false) {
           const stopped = String(e) === 'cancelled';
           // The panel stays, with the reason and the way to play anyway.
           $('#prep-cancel').hidden = true;
-          showPrep(`${stopped ? t('prep.cancelled') : t('prep.fail') + errText(e)} ${isV22(tag) ? '' : t('prep.anyway')}`, 0);
+          showPrep(`${stopped ? t('prep.cancelled') : t('prep.fail') + errText(e)} ${isV22(tag) ? '' : t('prep.anyway')}`, 0, '', !stopped);
+          if (!stopped) repProblem = String(e);
           return;
         }
         prepared = true;
@@ -1092,7 +1189,10 @@ async function startGame(tag, skip = false) {
     }
     const rtPrep = await invoke('play', { tag, prepared, safe });
     toast(rtPrep ? t('rtPreparing') : t('started'), 'ok');
-  } catch (e) { toast(errText(e), 'err'); }
+  } catch (e) {
+    toast(errText(e), 'err');
+    if (String(e) !== 'cancelled') { repProblem = String(e); showPrep(errText(e), 0, '', true); }
+  }
   finally { renderRollback(); setTimeout(() => { starting = false; renderChecks(); }, 4000); }
 }
 
@@ -1187,17 +1287,75 @@ T.event.listen('game-failed', ({ payload }) => {
     body.append(pre);
   }
   body.append(el('p', 'muted small', t('fail.help')));
-  const report = el('button', 'ghost', t('report.zip')); report.onclick = createReport; body.append(report);
+  const report = el('button', 'ghost', t('rep.problem')); report.onclick = () => { try { $('#fps-dialog').close(); } catch { /* closed */ } openReport('crash', ''); }; body.append(report);
   try { $('#fps-dialog').showModal(); } catch { /* already open */ }
   refreshState();
 });
 
-// One ZIP on this PC (logs, settings, PC facts; personal data removed). Never sent anywhere.
-async function createReport() {
-  if (!await ask(t('report.ask'))) return;
-  toast(t('report.making'), 'ok');
-  try { const path = await invoke('create_report'); toast(fill(t('report.done'), { path }), 'ok'); }
+// Guided report (launcher 1.8.0): 1. one ZIP on this PC (logs, settings, PC facts; personal data
+// removed), 2. GTAHub's new-issue page with the summary written in. Nothing is sent by the launcher:
+// the player drags the ZIP onto the issue with his own free GTAHub account.
+let repState = { name: '' };
+let repProblem = '';
+// A ZIP above this is warned about: Forgejo's default attachment limit is about 4 MB; GTAHub's own limit is not verified.
+const ATTACH_WARN_MB = 4;
+
+async function openReport(kind = 'crash', note = '') {
+  repState = { name: '' };
+  $('#rep-kind').value = kind;
+  $('#rep-note').value = String(note).slice(0, 300);
+  $('#rep-made').textContent = '';
+  $('#rep-dump').checked = false;
+  let pv = null;
+  try { pv = await invoke('report_preview'); } catch { /* the dialog still works */ }
+  $('#rep-last').textContent = pv && pv.has_log ? fill(t('rep.last'), { reason: pv.reason || '?' }) : t('rep.nolog');
+  $('#rep-dump').disabled = !(pv && pv.has_dump);
+  $('#rep-dump-note').textContent = pv && pv.has_dump
+    ? fill(t('rep.dump.size'), { mb: (pv.dump_bytes / 1048576).toFixed(1), limit: Math.round(pv.dump_limit / 1048576), warn: ATTACH_WARN_MB })
+    : t('rep.dump.none');
+  try { $('#report-dialog').showModal(); } catch { /* already open */ }
+}
+
+async function makeReport() {
+  const make = $('#rep-make'); make.disabled = true;
+  $('#rep-made').textContent = t('report.making');
+  try {
+    const r = await invoke('report_make', { includeDump: $('#rep-dump').checked });
+    repState = { name: r.name };
+    const mb = r.bytes / 1048576;
+    const parts = [fill(t('rep.made'), { name: r.name, size: `${mb.toFixed(1)} MB` })];
+    if (r.dump !== 'not_asked') parts.push(t(`rep.dump.${r.dump}`));
+    if (mb > ATTACH_WARN_MB) parts.push(fill(t('rep.big'), { mb: mb.toFixed(1), warn: ATTACH_WARN_MB }));
+    $('#rep-made').textContent = parts.join(' · ');
+    if (await ask(t('rep.offer'))) await openIssueFor();
+  } catch (e) { $('#rep-made').textContent = ''; toast(errText(e), 'err'); }
+  finally { make.disabled = false; }
+}
+
+async function openIssueFor() {
+  try {
+    try { await invoke('analyse_pc'); } catch { /* the summary says it is missing */ }
+    await invoke('open_issue_kind', { kind: $('#rep-kind').value, note: $('#rep-note').value, zip: repState.name || null });
+    toast(t('rep.opened'), 'ok');
+  } catch (e) { toast(errText(e), 'err'); }
+}
+
+async function openReportFolder() {
+  try { await invoke('open_report_folder', { name: repState.name || null }); }
   catch (e) { toast(errText(e), 'err'); }
+}
+
+async function copyReportPath() {
+  if (!repState.name) { toast(t('rep.nozip'), 'err'); return; }
+  try {
+    const text = await invoke('report_path', { name: repState.name });
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const area = el('textarea'); area.value = text; document.body.append(area); area.select();
+      document.execCommand('copy'); area.remove();
+    }
+    toast(t('rep.copied'), 'ok');
+  } catch (e) { toast(errText(e), 'err'); }
 }
 
 async function analyse() {
@@ -2328,6 +2486,16 @@ function hideDeadV22Settings() {
   const q = document.querySelector('#play-quality option[value="quality"]');
   if (q) { q.dataset.i18n = v22 ? 'q.native22' : 'q.native'; q.textContent = t(q.dataset.i18n); }
 }
+// Which stretch of card memory the start script's plan used (information only: the script decides).
+async function showVramTier() {
+  const el = $('#mem-tier'); if (!el) return;
+  let v = null;
+  try { v = await invoke('vram_tier_info'); } catch { /* nothing to say */ }
+  if (!v || v.tier === 'na') { el.hidden = true; return; }
+  const gib = (v.vram_mb / 1024).toFixed(1);
+  const text = v.saving_off ? t('mem.tier.off') : !v.plan_in_script ? t('mem.tier.noplan') : t('mem.tier.' + v.tier).replace('{gib}', gib);
+  el.textContent = `${text} ${t('mem.tier.info')}`; el.hidden = false;
+}
 function renderMemory() {
   hideDeadV22Settings();
   const panel = $('#mem-panel'); if (!panel) return;
@@ -2342,8 +2510,34 @@ function renderMemory() {
   const c = state.config, auto = !c.vram_manual;
   const pct = auto ? memAdvice.auto_pct : Math.min(Math.max(c.texture_room, memAdvice.min_pct), memAdvice.max_pct);
   $('#mem-card').textContent = (memAdvice.vram_mb ? t('mem.card').replace('{mb}', memAdvice.vram_mb) : t('mem.cardunknown')).replace('{pct}', memAdvice.auto_pct);
+  showVramTier();
   $('#mem-vram-auto').checked = auto;
   $('#mem-vram').disabled = auto; $('#mem-vram').value = pct; $('#mem-vram-v').textContent = `${pct} %`;
   $('#mem-vram-warn').hidden = pct <= memAdvice.safe_pct;
   $('#mem-kept').value = c.kept_mips_mb ?? 0; $('#mem-stream').value = c.stream_budget_mb ?? 0; $('#mem-inflate').value = c.inflate_cache_mb ?? 0;
 }
+// Launcher 1.8.0: engine updates from the catalog, install folder, memory stretch, menu updates.
+Object.assign(STRINGS.es, {
+  engUpd: 'Hay un motor nuevo: ', 'engUpd.btn': 'Actualizar', 'engUpd.keep': 'Tus ajustes de F10 y la caché de shaders se conservan, y la versión actual queda instalada para volver atrás (botón «Jugar la anterior»).',
+  'engUpd.reprep': 'Esta versión vuelve a preparar los shaders la primera vez (unos minutos).', 'engUpd.launcher': 'Esta versión necesita un launcher más nuevo: actualiza el launcher primero.',
+  'ch.test': 'prueba', 'ch.candidate': 'candidata',
+  'install.label': 'Carpeta de instalación de las versiones (puede ser otro disco)', 'install.default': 'Por defecto',
+  'install.note': 'Solo para versiones nuevas: las ya instaladas siguen donde están. La caché de shaders y tus partidas no se mueven.', 'install.saved': 'Carpeta de instalación guardada',
+  'mem.tier.low': 'Modo VRAM baja: tu tarjeta tiene {gib} GiB (8 GiB o menos). El script no retiene variantes ni pipelines opcionales y deja al motor los niveles de textura.',
+  'mem.tier.mid': 'Tramo medio de VRAM: {gib} GiB (entre 8 y 15). Textura retenida de 1024 MB; las variantes quad solo con 32 GB de RAM y 12 GiB o más.',
+  'mem.tier.high': 'Tramo de VRAM alta: {gib} GiB (15 GiB o más). Valores de V2.4.', 'mem.tier.unknown': 'No se pudo leer la VRAM de la tarjeta: el script usa los valores de V2.4.',
+  'mem.tier.off': 'VICTORY_VRAM_SAVING=0: el ahorro por VRAM está apagado (valores de V2.4).', 'mem.tier.noplan': 'La versión elegida no tiene tramos de VRAM.', 'mem.tier.info': 'Solo informativo: lo decide el script del motor.',
+  menuUpd: 'Hay un Bogdy Menu nuevo: ', 'menuUpd.btn': 'Actualizar menú', 'menuUpd.done': 'Bogdy Menu actualizado',
+});
+Object.assign(STRINGS.en, {
+  engUpd: 'A new engine is available: ', 'engUpd.btn': 'Update', 'engUpd.keep': 'Your F10 settings and the shader cache are kept, and the current version stays installed to go back ("Play the previous one" button).',
+  'engUpd.reprep': 'This version prepares its shaders again the first time (a few minutes).', 'engUpd.launcher': 'This version needs a newer launcher: update the launcher first.',
+  'ch.test': 'test', 'ch.candidate': 'candidate',
+  'install.label': 'Folder the versions are installed in (can be another disk)', 'install.default': 'Default',
+  'install.note': 'New versions only: the ones already installed stay where they are. The shader cache and your saves do not move.', 'install.saved': 'Install folder saved',
+  'mem.tier.low': 'Low VRAM mode: your card has {gib} GiB (8 GiB or less). The script keeps no optional variants or pipelines and leaves the texture levels to the engine.',
+  'mem.tier.mid': 'Middle VRAM stretch: {gib} GiB (between 8 and 15). 1024 MB of kept textures; quad variants only with 32 GB of RAM and 12 GiB or more.',
+  'mem.tier.high': 'High VRAM stretch: {gib} GiB (15 GiB or more). V2.4 values.', 'mem.tier.unknown': 'The card memory could not be read: the script uses the V2.4 values.',
+  'mem.tier.off': 'VICTORY_VRAM_SAVING=0: the VRAM saving is off (V2.4 values).', 'mem.tier.noplan': 'The chosen version has no VRAM stretches.', 'mem.tier.info': 'Information only: the engine script decides.',
+  menuUpd: 'A newer Bogdy Menu is available: ', 'menuUpd.btn': 'Update menu', 'menuUpd.done': 'Bogdy Menu updated',
+});

@@ -8,12 +8,15 @@
 </head>
 <body>
   <div class="backdrop" aria-hidden="true">
-    <svg class="arcs" viewBox="0 0 1000 760" preserveAspectRatio="xMaxYMax slice" fill="none"><circle cx="1000" cy="760" r="150"/><circle cx="1000" cy="760" r="206"/><circle cx="1000" cy="760" r="262"/><circle cx="1000" cy="760" r="318"/><circle cx="1000" cy="760" r="374"/><circle cx="1000" cy="760" r="430"/><circle cx="1000" cy="760" r="486"/><circle cx="1000" cy="760" r="542"/><circle cx="1000" cy="760" r="598"/><circle cx="1000" cy="760" r="654"/><circle cx="1000" cy="760" r="710"/></svg>
+    <div class="lattice"></div>
+    <svg class="rhombi" viewBox="0 0 1000 760" preserveAspectRatio="xMaxYMax slice" fill="none"><path d="M880 760L1000 640 880 520 760 640z"/><path d="M880 760L1000 640 880 520 760 640z" transform="translate(-60 -30) scale(1.45)"/><path d="M880 760L1000 640 880 520 760 640z" transform="translate(-130 -70) scale(2)"/><path d="M880 760L1000 640 880 520 760 640z" transform="translate(-220 -120) scale(2.8)"/></svg>
+    <div class="sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="vignette"></div>
   </div>
 
   <header class="titlebar" data-tauri-drag-region>
     <div class="brand" data-tauri-drag-region>
-      <img class="vi-mark" src="logo-mark.png" alt="" width="26" height="26">
+      <img class="vi-mark" src="logo-mark.png" alt="" width="28" height="28">
       <span class="brand-text" data-tauri-drag-region>BY BOGDY <em>AMD PORT PC EDITION</em></span>
     </div>
     <div class="win-buttons">
@@ -52,12 +55,13 @@
           <div class="row-buttons">
             <button class="ghost" id="prep-cancel" data-i18n="prep.cancel">Cancelar</button>
             <button class="ghost" id="prep-skip" data-i18n="prep.skip">Jugar sin esperar</button>
+            <button class="ghost" id="prep-report" data-i18n="rep.problem" hidden>Informar de este problema</button>
           </div>
         </div>
       <!-- PLAY -->
       <section class="view active" id="view-play">
         <div class="hero">
-          <img class="hero-logo" src="logo.png" alt="" width="96" height="96">
+          <img class="hero-logo" src="logo.png" alt="BOGDY VI" width="112" height="112">
           <div class="hero-copy">
             <p class="tag">BY BOGDY · <span data-i18n="hero.sub">Port experimental para AMD</span></p>
             <h1>BY BOGDY AMD PORT PC EDITION</h1>
@@ -66,6 +70,7 @@
 
         <div class="update" id="launcher-update" role="status" hidden></div>
         <div class="update" id="new-version" role="status" hidden></div>
+    <div class="update" id="menu-update" role="status" hidden></div>
 
         <div class="panel console">
           <div class="play-panel">
@@ -314,6 +319,7 @@
           <button class="ghost" id="btn-report-copy" data-i18n="perf.copy">Copiar</button>
           <button class="ghost" id="btn-report-issue" data-i18n="perf.issue">Abrir issue en GTAHub</button>
           <button class="ghost" id="btn-report-zip" data-i18n="report.zip">Crear informe (ZIP)</button>
+          <button class="ghost" id="btn-report-crash" data-i18n="rep.crashbtn">Informar de un crash</button>
         </div>
         <p class="muted small" data-i18n="perf.note">Medido con el registro del propio juego al cerrarlo: FPS reales (mediana de ventanas de 5 s). «Escenas ligeras» = pocas llamadas de dibujo por fotograma (cinemáticas y planos cerrados). El informe no lleva tu nombre, rutas ni identificadores, y nada se envía solo.</p>
         <div class="panel" id="perf-last"></div>
@@ -333,6 +339,11 @@
             <div class="field">
               <label data-i18n="settings.game">Carpeta del juego (con game_scarlett_master.exe)</label>
               <div class="pick"><input id="game-dir" readonly><button class="ghost" id="pick-game" data-i18n="pick">Elegir…</button></div>
+            </div>
+            <div class="field" id="install-field">
+              <label data-i18n="install.label">Carpeta de instalación de las versiones (puede ser otro disco)</label>
+              <div class="pick"><input id="install-dir" readonly><button class="ghost" id="pick-install" data-i18n="pick">Elegir…</button><button class="ghost" id="reset-install" data-i18n="install.default">Por defecto</button></div>
+              <p class="muted small" data-i18n="install.note">Solo para versiones nuevas: las ya instaladas siguen donde están. La caché de shaders y tus partidas no se mueven.</p>
             </div>
             <div class="field" id="tables-field">
               <label data-i18n="settings.tables">Tablas de texturas BCPack (tuyas, no incluidas)</label>
@@ -366,6 +377,7 @@
             <div id="mem-panel" hidden>
               <h4 class="mem-title" data-i18n="mem.title">Memoria (VRAM y RAM)</h4>
               <p class="muted small" id="mem-card"></p>
+          <p class="muted small" id="mem-tier" hidden></p>
               <label class="switch"><input type="checkbox" id="mem-vram-auto"><span></span><b data-i18n="mem.auto">VRAM automática (la que decide el juego; recomendado)</b></label>
               <div class="field"><label data-i18n="mem.vram">Objetivo de VRAM (% de la memoria de la tarjeta que puede usar el juego)</label>
                 <input type="range" id="mem-vram" min="50" max="95" step="1"><span class="value" id="mem-vram-v"></span></div>
@@ -531,6 +543,34 @@
     <div class="row-buttons"><button class="ghost" id="fps-close" data-i18n="close">Cerrar</button></div>
   </dialog>
 
+  <dialog id="report-dialog" class="panel">
+    <h3 data-i18n="rep.title">Informar de un problema</h3>
+    <label for="rep-kind" data-i18n="rep.kind">Tipo de incidencia</label>
+    <select id="rep-kind">
+      <option value="crash" data-i18n="rep.k.crash">Crash / se cierra</option>
+      <option value="bug" data-i18n="rep.k.bug">Otro fallo</option>
+      <option value="perf" data-i18n="rep.k.perf">Rendimiento</option>
+    </select>
+    <label for="rep-note" data-i18n="rep.note">Qué pasó (opcional)</label>
+    <textarea id="rep-note" maxlength="600" rows="3"></textarea>
+    <p class="muted small" id="rep-last"></p>
+    <label class="rep-check"><input type="checkbox" id="rep-dump"> <span data-i18n="rep.dump">Incluir volcado de crash (puede pesar unos MB; sin datos personales)</span></label>
+    <p class="muted small" id="rep-dump-note"></p>
+    <h4 data-i18n="rep.step1">Paso 1: crear el informe</h4>
+    <div class="row-buttons">
+      <button class="ghost" id="rep-make" data-i18n="report.zip">Crear informe (ZIP)</button>
+      <span class="muted small" id="rep-made" role="status"></span>
+    </div>
+    <h4 data-i18n="rep.step2">Paso 2: abrir la incidencia</h4>
+    <p class="muted small" data-i18n="rep.help">Arrastra el ZIP a la incidencia; hace falta una cuenta gratuita de GTAHub.</p>
+    <div class="row-buttons">
+      <button class="primary" id="rep-issue" data-i18n="rep.issue">Abrir incidencia en GTAHub</button>
+      <button class="ghost" id="rep-folder" data-i18n="rep.folder">Abrir carpeta del informe</button>
+      <button class="ghost" id="rep-copy" data-i18n="rep.copy">Copiar ruta</button>
+      <button class="ghost" id="rep-close" data-i18n="close">Cerrar</button>
+    </div>
+  </dialog>
+
   <dialog id="text-dialog" class="panel">
     <form method="dialog">
       <label id="text-dialog-label" for="text-dialog-input"></label>
@@ -542,6 +582,7 @@
     </form>
   </dialog>
 
+  <div class="splash" id="splash" aria-hidden="true"><div class="splash-in"><img src="logo.png" alt="" width="176" height="176"><div class="splash-name">BY BOGDY</div><div class="splash-line"></div></div></div>
   <div class="toast" id="toast" role="status" hidden></div>
   <script src="app.js"></script>
 </body>

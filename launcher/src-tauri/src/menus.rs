@@ -23,6 +23,7 @@ const RECORD: &str = "menus.json";
 /// The record of launcher 0.4.x, when Kerosene was the only menu (files right in the store).
 const OLD_RECORD: &str = "kerosene.json";
 pub const OFF: &str = "off";
+#[cfg_attr(not(debug_assertions), allow(dead_code))]
 pub const LOCAL_ZIP_ENV: &str = "VICTORY_BOGDY_MENU_ZIP";
 
 /// Where a menu comes from and what it puts in `mods`.
@@ -269,10 +270,17 @@ fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(sha2::Sha256::digest(bytes))
 }
 
-/// `VICTORY_BOGDY_MENU_ZIP`, when it names a zip on this PC.
+/// `VICTORY_BOGDY_MENU_ZIP`, when it names a zip on this PC. Test hook of debug builds only: the
+/// released launcher never reads it.
+#[cfg(debug_assertions)]
 fn local_zip() -> Option<PathBuf> {
     let p = PathBuf::from(std::env::var_os(LOCAL_ZIP_ENV)?);
     (p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file()).then_some(p)
+}
+
+#[cfg(not(debug_assertions))]
+fn local_zip() -> Option<PathBuf> {
+    None
 }
 
 /// A local test zip and the SHA-256 its `.sha256` file names; checked like a download.
@@ -381,9 +389,88 @@ fn install_core(store: &Path, s: &Source, bundled: Option<&Path>) -> Result<Stat
     install_bytes(store, s, &bytes, Record { tag: format!("v{ver}"), asset: name, sha256 })
 }
 
+/// Whether `version_dir\mods` holds the unpacked Bogdy Menu 1.0.0 the V2.4 package carries: both
+/// libraries are exactly the ones of the published 1.0.0 (their SHA-256 are fixed in the program).
+fn packaged_in(version_dir: &Path) -> bool {
+    let mods = version_dir.join("mods");
+    let (_, _, asi, hook) = crate::menuremote::PACKAGED;
+    crate::providers::file_ok(&mods.join("BogdyMenu.asi"), asi) && crate::providers::file_ok(&mods.join(HOOK), hook)
+}
+
+/// Takes the unpacked menu of a game version as the launcher's own (its libraries are checked by
+/// [`packaged_in`]; its data folder comes along), unless a menu as new or newer is installed already.
+fn adopt_packaged(store: &Path, version_dir: &Path) -> Result<State, String> {
+    let (tag, zip_sha, _, _) = crate::menuremote::PACKAGED;
+    let s = &BOGDY;
+    let menus = read_menus(store);
+    let dir = menu_dir(store, s);
+    if menus.installed.get(s.id).filter(|_| installed_in(&dir, s)).is_some_and(|r| !newer(tag, &r.tag)) {
+        return Ok(state_in(store));
+    }
+    if !packaged_in(version_dir) {
+        return Err("the menu in this version is not the one this launcher knows".into());
+    }
+    let mods = version_dir.join("mods");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    for f in s.libraries {
+        std::fs::copy(mods.join(f), dir.join(f)).map_err(|e| format!("{f}: {e}"))?;
+    }
+    if mods.join(s.data).is_dir() {
+        copy_tree(&mods.join(s.data), &dir.join(s.data), true).map_err(|e| e.to_string())?;
+    }
+    let mut m = read_menus(store);
+    m.installed.insert(s.id.into(), Record { tag: tag.into(), asset: format!("BogdyMenu-{}-victory.zip", &tag[1..]), sha256: zip_sha.into() });
+    m.choice = s.id.into();
+    write_menus(store, &m)?;
+    Ok(state_in(store))
+}
+
+/// A zip downloaded from the menu's repository, installed only when it is checked against its
+/// SHA-256 and newer than what is installed (`None`: nothing to do).
+fn accept_remote(store: &Path, tag: &str, asset: &str, sha: &str, size: u64, bytes: &[u8]) -> Result<Option<State>, String> {
+    let s = &BOGDY;
+    let menus = read_menus(store);
+    if menus.installed.get(s.id).filter(|_| installed_in(&menu_dir(store, s), s)).is_some_and(|r| !newer(tag, &r.tag)) {
+        return Ok(None);
+    }
+    crate::menuremote::verify(bytes, size, sha)?;
+    install_bytes(store, s, bytes, Record { tag: tag.into(), asset: asset.into(), sha256: sha.into() }).map(Some)
+}
+
+/// The two-language message of a failed download: Play is never blocked by it.
+fn remote_failed(e: &str) -> String {
+    format!("No se pudo descargar Bogdy Menu desde su repositorio ({e}) / Could not download Bogdy Menu from its repository ({e})")
+}
+
+/// Bogdy Menu from its own repository, when a release there is newer than the installed one.
+async fn remote_if_newer(store: &Path) -> Result<Option<State>, String> {
+    let client = crate::menuremote::client()?;
+    let (plan, sha) = crate::menuremote::latest(&client, MAX_ZIP).await?;
+    let current = read_menus(store).installed.get(BOGDY.id).filter(|_| installed_in(&menu_dir(store, &BOGDY), &BOGDY)).cloned();
+    if current.is_some_and(|r| !newer(&plan.tag, &r.tag)) {
+        return Ok(None);
+    }
+    let bytes = crate::menuremote::download(&client, &plan, &sha).await?;
+    accept_remote(store, &plan.tag, &plan.asset, &sha, plan.size, &bytes)
+}
+
+/// A Bogdy Menu newer than the installed one in the menu's repository: (its tag, the installed tag).
+/// Never installs: the page asks the player. Offline: nothing.
+pub async fn update_available() -> Option<(String, String)> {
+    let store = store().ok()?;
+    let current = read_menus(&store).installed.get(BOGDY.id).filter(|_| installed_in(&menu_dir(&store, &BOGDY), &BOGDY)).cloned()?;
+    let client = crate::menuremote::client().ok()?;
+    let (plan, _) = crate::menuremote::latest(&client, MAX_ZIP).await.ok()?;
+    newer(&plan.tag, &current.tag).then_some((plan.tag, current.tag))
+}
+
+/// Installs Bogdy Menu from, in this order: a local test zip (`VICTORY_BOGDY_MENU_ZIP`), the zip a game
+/// version brought, the menu a version carries unpacked (adopted when it is the known 1.0.0), and the
+/// menu's own repository (SHA-256 checked) when its release is newer. Nothing goes back to an older menu.
+/// The last needs the network; a failure there is an error only when no other source gave a menu.
 pub async fn install(_client: &reqwest::Client, id: &str, version_dirs: &[PathBuf]) -> Result<State, String> {
     if id != BOGDY.id {
-        return Err("Only the bundled Bogdy Menu is supported".into());
+        return Err("Only Bogdy Menu is supported".into());
     }
     let store = store()?;
     migrate(&store)?;
@@ -393,10 +480,20 @@ pub async fn install(_client: &reqwest::Client, id: &str, version_dirs: &[PathBu
         return install_bytes(&store, &BOGDY, &bytes, Record { tag: "local-test".into(), asset, sha256 });
     }
     let bundled = bundled_zip(version_dirs);
-    let st = install_core(&store, &BOGDY, bundled.as_deref())?;
-    Ok(with_bundled(st, bundled.as_deref()))
+    let mut have = None;
+    if bundled.is_some() {
+        have = Some(install_core(&store, &BOGDY, bundled.as_deref())?);
+    } else if let Some(dir) = version_dirs.iter().rev().find(|d| packaged_in(d)) {
+        have = Some(adopt_packaged(&store, dir)?);
+    }
+    match remote_if_newer(&store).await {
+        Ok(Some(st)) => return Ok(with_bundled(st, bundled.as_deref())),
+        Ok(None) => {}
+        Err(e) if have.is_none() && !state_in(&store).menus.iter().any(|m| m.id == BOGDY.id && m.installed) => return Err(remote_failed(&e)),
+        Err(e) => eprintln!("bogdy menu: {e}"),
+    }
+    Ok(with_bundled(have.unwrap_or_else(|| state_in(&store)), bundled.as_deref()))
 }
-
 /// Whether no menu was ever installed (the player never chose one, nor turned one off after it).
 pub fn never_installed() -> bool {
     store().is_ok_and(|s| read_menus(&s).installed.is_empty())
@@ -862,5 +959,82 @@ mod tests {
         assert!(!too_old_for("v0.3.1", "v2.2.0"));
         assert!(!too_old_for("v0.4.0", "v2.2.0"));
         assert!(!too_old_for("local-test", "v2.2.0"));
+    }
+
+    fn menu_zip() -> Vec<u8> {
+        zip_of(&[("mods/BogdyMenu.asi", b"asi"), ("mods/ViceHook.dll", b"dll"), ("mods/BogdyMenu/peds.txt", b"p"), ("mods/../../evil.txt", b"e")])
+    }
+
+    #[test]
+    fn a_download_is_installed_only_when_checked_and_newer() {
+        let store = scratch("remote");
+        let bytes = menu_zip();
+        let sha = sha256_hex(&bytes);
+        let size = bytes.len() as u64;
+        // A hash that is not the zip's, and a truncated zip: nothing is installed.
+        assert!(accept_remote(&store, "v1.1.0", "BogdyMenu-1.1.0-victory.zip", &"00".repeat(32), size, &bytes).is_err());
+        assert!(accept_remote(&store, "v1.1.0", "BogdyMenu-1.1.0-victory.zip", &sha, size, &bytes[..bytes.len() - 5]).is_err());
+        assert!(!state_in(&store).menus.iter().any(|m| m.installed));
+        // The good one installs, and nothing outside the menu's folder is written (`mods/../../evil.txt`).
+        let st = accept_remote(&store, "v1.1.0", "BogdyMenu-1.1.0-victory.zip", &sha, size, &bytes).unwrap().unwrap();
+        let m = st.menus.iter().find(|m| m.id == "bogdy").unwrap();
+        assert!(m.installed && m.tag == "v1.1.0" && st.choice == "bogdy");
+        assert!(!store.join("evil.txt").exists() && !store.parent().unwrap().join("evil.txt").exists());
+        assert_eq!(std::fs::read(menu_dir(&store, &BOGDY).join("BogdyMenu").join("peds.txt")).unwrap(), b"p");
+        // The same or an older release never replaces it.
+        assert!(accept_remote(&store, "v1.1.0", "x", &sha, size, &bytes).unwrap().is_none());
+        assert!(accept_remote(&store, "v1.0.0", "x", &sha, size, &bytes).unwrap().is_none());
+        assert_eq!(read_menus(&store).installed["bogdy"].tag, "v1.1.0");
+        // A zip that is not Bogdy Menu (no libraries) is refused even with a right hash.
+        let other = zip_of(&[("mods/Other.asi", b"a")]);
+        let store2 = scratch("remote2");
+        assert!(accept_remote(&store2, "v1.2.0", "x", &sha256_hex(&other), other.len() as u64, &other).is_err());
+    }
+
+    #[test]
+    fn the_unpacked_menu_of_a_version_is_adopted_only_if_it_is_the_known_one() {
+        let store = scratch("adopt");
+        let version = scratch("adopt-version");
+        std::fs::create_dir_all(version.join("mods")).unwrap();
+        std::fs::write(version.join("mods").join("BogdyMenu.asi"), b"not the known menu").unwrap();
+        std::fs::write(version.join("mods").join("ViceHook.dll"), b"dll").unwrap();
+        assert!(!packaged_in(&version));
+        assert!(adopt_packaged(&store, &version).is_err());
+        assert!(!read_menus(&store).installed.contains_key("bogdy"));
+        // A menu already installed and newer is left alone, whatever the version carries.
+        let mut m = read_menus(&store);
+        m.installed.insert("bogdy".into(), Record { tag: "v1.2.0".into(), ..rec() });
+        write_menus(&store, &m).unwrap();
+        let dir = menu_dir(&store, &BOGDY);
+        std::fs::create_dir_all(&dir).unwrap();
+        for f in BOGDY.libraries {
+            std::fs::write(dir.join(f), b"x").unwrap();
+        }
+        assert!(adopt_packaged(&store, &version).is_ok());
+        assert_eq!(read_menus(&store).installed["bogdy"].tag, "v1.2.0");
+    }
+
+    /// With `VICTORY_TEST_PACKAGE` naming an unpacked V2.4 package folder: its menu is adopted as 1.0.0.
+    #[test]
+    fn the_menu_of_the_real_v24_package_is_adopted() {
+        let Some(pkg) = std::env::var_os("VICTORY_TEST_PACKAGE").map(PathBuf::from) else { return };
+        let store = scratch("adopt-real");
+        assert!(packaged_in(&pkg));
+        let st = adopt_packaged(&store, &pkg).unwrap();
+        let m = st.menus.iter().find(|m| m.id == "bogdy").unwrap();
+        assert!(m.installed && m.tag == "v1.0.0" && m.sha256 == crate::menuremote::PACKAGED.1);
+        assert!(menu_dir(&store, &BOGDY).join("BogdyMenu").join("banner.png").is_file());
+    }
+
+    #[test]
+    #[ignore = "Downloads Bogdy Menu from its own repository"]
+    fn live_menu_download_installs_from_a_clean_store() {
+        tauri::async_runtime::block_on(async {
+            let store = scratch("live");
+            let st = remote_if_newer(&store).await.unwrap().expect("a clean store takes the latest release");
+            let m = st.menus.iter().find(|m| m.id == "bogdy").unwrap();
+            assert!(m.installed && m.tag.starts_with('v'));
+            assert!(remote_if_newer(&store).await.unwrap().is_none(), "installed: nothing newer");
+        });
     }
 }

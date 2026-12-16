@@ -36,6 +36,19 @@ pub fn auto_vram_pct(vram_mb: u64) -> u32 {
     }
 }
 
+/// The memory stretch the start script's plan (ENV_AMD `Get-BogdyVramPlan`) puts a card in: 8 GiB
+/// plus 512 MiB or less is "low" (no optional retention of drawn pipelines, the engine picks the
+/// kept texture levels), 15 GiB or more "high" (the V2.4 values), in between "mid". Information
+/// only: this never changes what the script decides.
+pub fn vram_tier(vram_mb: u64) -> &'static str {
+    match vram_mb {
+        0 => "unknown",
+        1..=8704 => "low",
+        8705..=15359 => "mid",
+        _ => "high",
+    }
+}
+
 /// Whether a target risks a card hang (shown as a warning; still allowed up to the top).
 #[cfg_attr(not(test), allow(dead_code))] // the page shows the same rule from safe_pct.
 pub fn vram_risky(pct: u32) -> bool {
