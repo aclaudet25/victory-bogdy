@@ -2073,7 +2073,7 @@ async fn install_local_release(app: AppHandle, tag: String, zip: PathBuf, expect
 async fn finish_install(app: AppHandle, tag: String, root: PathBuf, zip_path: PathBuf, staging: PathBuf) -> Result<State, String> {
     let emit = |p: Progress| drop(app.emit("install-progress", p));
     let final_dir = install_checked_zip(&tag, &root, zip_path, staging, &emit).await?;
-    // V2.2 on: the F2 menu (Bogdy Menu: the zip the version brought, else its GTAHub release, SHA-256
+    // V2.2 on: the F2 menu (Bogdy Menu, whose own repository on GTAHub it is installed from, SHA-256
     // checked) installed and chosen the first time, and updated when older than V2.2 needs (0.3.1).
     if providers::is_v22_or_later(&tag) && (menus::never_installed() || menus::bogdy_too_old_for(&tag)) {
         let kept = menus::choice_before_update();
@@ -2114,18 +2114,27 @@ async fn engine_update(lang: Option<String>) -> Result<Option<catalog::Update>, 
     Ok(catalog::update_for(&catalog::engines(), &installed_tags(), &current, LAUNCHER_VERSION, lang.as_deref().unwrap_or("es")))
 }
 
+/// The version a "go back" goes to: the one the page shows (`asked`, if it is installed and is not
+/// the current one), else the one kept as the previous. Never one that is not installed.
+fn rollback_target(asked: Option<&str>, kept: &str, current: &str, installed: &[String]) -> Result<String, String> {
+    let usable = |t: &str| valid_tag(t) && t != current && installed.iter().any(|i| i == t);
+    match asked.map(str::trim).filter(|t| !t.is_empty()) {
+        Some(t) if usable(t) => Ok(t.to_string()),
+        _ if usable(kept) => Ok(kept.to_string()),
+        _ => Err("there is no previous version to go back to".into()),
+    }
+}
+
 /// Back to the version played before (kept installed, with its shader marks and the game's
-/// settings, which live outside the versions). Choosing it again goes forward again.
+/// settings, which live outside the versions). Choosing it again goes forward again. The page's
+/// "play the previous one" button goes through here, so a running game is refused the same way.
 #[tauri::command]
-async fn rollback_engine() -> Result<State, String> {
+async fn rollback_engine(tag: Option<String>) -> Result<State, String> {
     refuse_while_game_runs().await?;
     let mut c = read_config();
     let installed = installed_tags();
     let current = shown_tag(&c).unwrap_or_default();
-    let target = c.previous_engine.clone();
-    if !valid_tag(&target) || target == current || !installed.contains(&target) {
-        return Err("there is no previous version to go back to".into());
-    }
+    let target = rollback_target(tag.as_deref(), &c.previous_engine, &current, &installed)?;
     c.previous_engine = next_previous(&current, &target, &c.previous_engine, &installed);
     c.selected = target;
     write_config(&c)?;
@@ -5381,6 +5390,21 @@ mod engine_catalog_tests {
         assert_eq!(next_previous("", "v2.4.0", "v2.3.0", &inst), "v2.3.0");
         assert_eq!(next_previous("v2.2.0", "v2.5.0", "v2.4.0", &inst), "v2.4.0");
         assert_eq!(next_previous("../x", "v2.5.0", "", &inst), "");
+    }
+
+    #[test]
+    fn going_back_goes_to_an_installed_version_that_is_not_the_current_one() {
+        let inst: Vec<String> = ["v2.4.0", "v2.5.0"].iter().map(|s| s.to_string()).collect();
+        // The page asks for one: it goes there if it is installed and not the current one.
+        assert_eq!(rollback_target(Some("v2.4.0"), "", "v2.5.0", &inst).unwrap(), "v2.4.0");
+        // Nothing asked: the kept previous one.
+        assert_eq!(rollback_target(None, "v2.4.0", "v2.5.0", &inst).unwrap(), "v2.4.0");
+        assert_eq!(rollback_target(Some(" "), "v2.4.0", "v2.5.0", &inst).unwrap(), "v2.4.0");
+        // A version that is gone, the current one or not a tag is not a target.
+        assert_eq!(rollback_target(Some("v2.3.0"), "v2.4.0", "v2.5.0", &inst).unwrap(), "v2.4.0");
+        assert!(rollback_target(Some("v2.5.0"), "", "v2.5.0", &inst).is_err());
+        assert!(rollback_target(Some("../x"), "", "v2.5.0", &inst).is_err());
+        assert!(rollback_target(None, "", "v2.5.0", &inst).is_err());
     }
 
     #[test]

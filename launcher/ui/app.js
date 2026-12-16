@@ -985,7 +985,7 @@ function renderRollback() {
   const kept = state.config.previous_engine;
   const prev = kept && kept !== $('#play-version').value && tags.includes(kept) ? kept : (at > 0 ? tags[at - 1] : null);
   b.hidden = !prev || preparing;
-  if (prev) { b.textContent = t('rollback') + versionLabel(prev); b.onclick = async () => { await saveConfig({ selected: prev }); $('#play-version').value = prev; loadExperiments(); startGame(prev); }; }
+  if (prev) { b.textContent = t('rollback') + versionLabel(prev); b.onclick = async () => { try { state = await invoke('rollback_engine', { tag: prev }); } catch (e) { toast(errText(e), 'err'); return; } renderSettings(); renderChecks(); $('#play-version').value = prev; loadExperiments(); startGame(prev); }; }
 }
 
 function showPrep(text, pct, tag = '') {
