@@ -1926,9 +1926,18 @@ async fn list_releases(lang: Option<String>, force: Option<bool>) -> Result<Vec<
     Ok(release_list(&catalog::engines(), &installed, local, lang.as_deref().unwrap_or("es")))
 }
 /// The test zips of `VICTORY_LOCAL_RELEASE_DIR` (`<tag>.zip` with its `<tag>.zip.sha256`); none when unset.
+/// Test hook of debug builds only: the released launcher never reads the variable.
 fn local_release_infos(installed: &[String]) -> Vec<ReleaseInfo> {
-    let Some(dir) = std::env::var_os("VICTORY_LOCAL_RELEASE_DIR").filter(|d| !d.is_empty()) else { return Vec::new() };
-    local_release_infos_in(Path::new(&dir), installed)
+    #[cfg(debug_assertions)]
+    {
+        let Some(dir) = std::env::var_os("VICTORY_LOCAL_RELEASE_DIR").filter(|d| !d.is_empty()) else { return Vec::new() };
+        local_release_infos_in(Path::new(&dir), installed)
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = installed;
+        Vec::new()
+    }
 }
 
 fn local_release_infos_in(dir: &Path, installed: &[String]) -> Vec<ReleaseInfo> {
@@ -2035,8 +2044,16 @@ async fn install_release(app: AppHandle, tag: String) -> Result<State, String> {
 /// Test installs only: `VICTORY_LOCAL_RELEASE_DIR` holding `<tag>.zip` and `<tag>.zip.sha256` (first word:
 /// its SHA-256, as GTAHub's digest would be). Unset (every player): `None`, the normal download.
 fn local_release_zip(tag: &str) -> Result<Option<(PathBuf, String)>, String> {
-    let Some(dir) = std::env::var_os("VICTORY_LOCAL_RELEASE_DIR").filter(|d| !d.is_empty()) else { return Ok(None) };
-    local_release_in(Path::new(&dir), tag)
+    #[cfg(debug_assertions)]
+    {
+        let Some(dir) = std::env::var_os("VICTORY_LOCAL_RELEASE_DIR").filter(|d| !d.is_empty()) else { return Ok(None) };
+        local_release_in(Path::new(&dir), tag)
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = tag;
+        Ok(None)
+    }
 }
 
 fn local_release_in(dir: &Path, tag: &str) -> Result<Option<(PathBuf, String)>, String> {

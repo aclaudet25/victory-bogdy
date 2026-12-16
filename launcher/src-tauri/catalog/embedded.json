@@ -10,10 +10,26 @@
       "zip_sha256": "b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840",
       "zip_size": 158760692,
       "parts": [
-        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.001", "size": 50331648, "sha256": "c1b614d6a4af118ec77f2cd937e43049ef9cb001038f9b02583183dc7df741f6" },
-        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.002", "size": 50331648, "sha256": "a51ac17f8594dcf7f56bef771f173c4acaa403d768af8134b84decd98df661dc" },
-        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.003", "size": 50331648, "sha256": "4539f3e4029e4d806abc7b24e480a05027c86e1925feb845f7f485efeb41bad6" },
-        { "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.004", "size": 7765748, "sha256": "6c83c1e2c84764e279d6499c701e4e3ec92203a5ceff8b44c62ddaadc32f3cbd" }
+        {
+          "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.001",
+          "size": 50331648,
+          "sha256": "c1b614d6a4af118ec77f2cd937e43049ef9cb001038f9b02583183dc7df741f6"
+        },
+        {
+          "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.002",
+          "size": 50331648,
+          "sha256": "a51ac17f8594dcf7f56bef771f173c4acaa403d768af8134b84decd98df661dc"
+        },
+        {
+          "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.003",
+          "size": 50331648,
+          "sha256": "4539f3e4029e4d806abc7b24e480a05027c86e1925feb845f7f485efeb41bad6"
+        },
+        {
+          "name": "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip.004",
+          "size": 7765748,
+          "sha256": "6c83c1e2c84764e279d6499c701e4e3ec92203a5ceff8b44c62ddaadc32f3cbd"
+        }
       ],
       "notes": {
         "es": "Motor estable V2.4.0: AMD y Intel (FSR, XeSS) incluidos; NVIDIA con DLSS descargado aparte.",
@@ -21,6 +37,76 @@
       },
       "reprepare": false,
       "min_launcher": ""
+    },
+    {
+      "tag": "v2.5.0",
+      "name": "VIctory Bogdy V2.5.0",
+      "published": "2026-12-16",
+      "zip_name": "victory-bogdy-v2.5.0-windows-x64-x86-64-v3.zip",
+      "zip_sha256": "1e9e7215a0d37959cd84415e6ef56d261ca849b9901ab50b2125608f24627c70",
+      "zip_size": 158948732,
+      "parts": [
+        {
+          "name": "victory-bogdy-v2.5.0-windows-x64-x86-64-v3.zip.001",
+          "size": 50331648,
+          "sha256": "c2e125009d5f3bd01ae7d2450f68ae8f5887c9c0f05d3bb1a6be35ff0790b212"
+        },
+        {
+          "name": "victory-bogdy-v2.5.0-windows-x64-x86-64-v3.zip.002",
+          "size": 50331648,
+          "sha256": "bbfdda652af8fe8bd9dfb7191be3986eebc776738e73880ba11b055c3fd9981a"
+        },
+        {
+          "name": "victory-bogdy-v2.5.0-windows-x64-x86-64-v3.zip.003",
+          "size": 50331648,
+          "sha256": "8df3f64c6bae4268b558b09b6192bcf929aac968f406d8ac6f6a8b33e1d4af64"
+        },
+        {
+          "name": "victory-bogdy-v2.5.0-windows-x64-x86-64-v3.zip.004",
+          "size": 7953788,
+          "sha256": "9f44b5e852d5b20df795391acc426d06e2c83d02754b1e24927df8938df1c8f1"
+        }
+      ],
+      "notes": {
+        "es": "Motor V2.5.0 (base nueva para AMD). La primera vez prepara de nuevo los shaders (unos minutos, una sola vez; la cache de V2.4 se conserva). Sin probar en 8 GB reales; NVIDIA e Intel sin verificar en partida.",
+        "en": "Engine V2.5.0 (new AMD base). The first time it prepares the shaders again (a few minutes, once; the V2.4 cache is kept). Not tested on a real 8 GB card; NVIDIA and Intel not verified in gameplay."
+      },
+      "reprepare": true,
+      "min_launcher": "1.8.0",
+      "runtime_files": [
+        {
+          "path": "SDL3.dll",
+          "sha256": "6cffcf8abea2d0368ac7685e1e9bdf02a4f8d02bc33f623801f5898de70c9aa1"
+        },
+        {
+          "path": "D3D12/D3D12Core.dll",
+          "sha256": "70a6d47d335b4a15180544c01a35b84474522a369dc582d85fe057313a3aeaa0"
+        },
+        {
+          "path": "fsr/amd_fidelityfx_framegeneration_dx12.dll",
+          "sha256": "e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6"
+        },
+        {
+          "path": "fsr/amd_fidelityfx_loader_dx12.dll",
+          "sha256": "e2191d3c0828be45eb8affd4e3ec0378f2293adc345b772a7170edcf3b021ecb"
+        },
+        {
+          "path": "fsr/amd_fidelityfx_upscaler_dx12.dll",
+          "sha256": "aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace"
+        },
+        {
+          "path": "xess/libxell.dll",
+          "sha256": "d2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7"
+        },
+        {
+          "path": "xess/libxess.dll",
+          "sha256": "251659dd84a3e84de67c886a4186e01f3eca49b00641906fe38bb6b807e5d5b7"
+        },
+        {
+          "path": "xess/libxess_fg.dll",
+          "sha256": "ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27"
+        }
+      ]
     }
   ]
 }

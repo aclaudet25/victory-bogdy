@@ -598,6 +598,25 @@ mod tests {
     }
 
     #[test]
+    fn the_embedded_catalog_keeps_v240_and_lists_v250_as_the_newest_stable() {
+        let parsed = Catalog::parse(include_str!("../catalog/embedded.json").as_bytes()).expect("embedded catalog");
+        let tags: Vec<&str> = parsed.engines.iter().map(|e| e.tag.as_str()).collect();
+        assert_eq!(tags, ["v2.4.0", "v2.5.0"]);
+        let new = parsed.engines.iter().find(|e| e.tag == "v2.5.0").unwrap();
+        assert_eq!(new.zip_name, "victory-bogdy-v2.5.0-windows-x64-x86-64-v3.zip");
+        assert_eq!(new.zip_sha256, "1e9e7215a0d37959cd84415e6ef56d261ca849b9901ab50b2125608f24627c70");
+        assert_eq!(new.zip_size, 158948732);
+        assert_eq!(new.parts.iter().map(|p| p.size).sum::<u64>(), new.zip_size);
+        assert!(new.reprepare && new.min_launcher == "1.8.0" && new.channel() == Channel::Stable);
+        assert_eq!(new.runtime_files.len(), 8);
+        // Both are offered, newest first, and V2.4.0 is the one a player can go back to.
+        let merged = merge(&parsed.engines, &[]);
+        assert_eq!(merged.iter().map(|e| e.tag.as_str()).collect::<Vec<_>>(), ["v2.5.0", "v2.4.0"]);
+        let u = update_for(&merged, &["v2.4.0".to_string()], "v2.4.0", "1.8.0", "en").unwrap();
+        assert_eq!(u.tag, "v2.5.0");
+    }
+
+    #[test]
     fn a_good_catalog_parses_and_a_tampered_one_does_not() {
         assert!(Catalog::parse(&catalog_bytes(&[engine("v2.5.0"), engine("v2.4.0")])).is_ok());
         let ok = engine("v2.5.0");

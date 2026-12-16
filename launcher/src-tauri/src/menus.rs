@@ -23,6 +23,7 @@ const RECORD: &str = "menus.json";
 /// The record of launcher 0.4.x, when Kerosene was the only menu (files right in the store).
 const OLD_RECORD: &str = "kerosene.json";
 pub const OFF: &str = "off";
+#[cfg_attr(not(debug_assertions), allow(dead_code))]
 pub const LOCAL_ZIP_ENV: &str = "VICTORY_BOGDY_MENU_ZIP";
 
 /// Where a menu comes from and what it puts in `mods`.
@@ -269,10 +270,17 @@ fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(sha2::Sha256::digest(bytes))
 }
 
-/// `VICTORY_BOGDY_MENU_ZIP`, when it names a zip on this PC.
+/// `VICTORY_BOGDY_MENU_ZIP`, when it names a zip on this PC. Test hook of debug builds only: the
+/// released launcher never reads it.
+#[cfg(debug_assertions)]
 fn local_zip() -> Option<PathBuf> {
     let p = PathBuf::from(std::env::var_os(LOCAL_ZIP_ENV)?);
     (p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file()).then_some(p)
+}
+
+#[cfg(not(debug_assertions))]
+fn local_zip() -> Option<PathBuf> {
+    None
 }
 
 /// A local test zip and the SHA-256 its `.sha256` file names; checked like a download.
