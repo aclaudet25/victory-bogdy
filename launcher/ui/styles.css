@@ -392,3 +392,10 @@ main > #prep { position: sticky; top: 0; z-index: 8; margin: 0 0 16px; padding: 
 .f10-grid .field small { color: var(--muted); font-size: 12px; }
 .warn-note { color: var(--gold-light); font-size: 12px; }
 .ghost.primary-lvl { border-color: var(--gold-light); color: var(--gold-light); }
+
+/* Guided report dialog (launcher 1.8.0) */
+#report-dialog { max-height: 88vh; overflow-y: auto; }
+#report-dialog label { display: block; margin-top: 8px; }
+#report-dialog .rep-check { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+#report-dialog textarea { width: 100%; box-sizing: border-box; resize: vertical; background-color: #0a0710; color: var(--ivory); border: 1px solid var(--control); border-radius: 7px; padding: 8px 12px; font: inherit; }
+#report-dialog h4 { margin: 14px 0 4px; }

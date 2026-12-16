@@ -52,6 +52,7 @@
           <div class="row-buttons">
             <button class="ghost" id="prep-cancel" data-i18n="prep.cancel">Cancelar</button>
             <button class="ghost" id="prep-skip" data-i18n="prep.skip">Jugar sin esperar</button>
+            <button class="ghost" id="prep-report" data-i18n="rep.problem" hidden>Informar de este problema</button>
           </div>
         </div>
       <!-- PLAY -->
@@ -315,6 +316,7 @@
           <button class="ghost" id="btn-report-copy" data-i18n="perf.copy">Copiar</button>
           <button class="ghost" id="btn-report-issue" data-i18n="perf.issue">Abrir issue en GTAHub</button>
           <button class="ghost" id="btn-report-zip" data-i18n="report.zip">Crear informe (ZIP)</button>
+          <button class="ghost" id="btn-report-crash" data-i18n="rep.crashbtn">Informar de un crash</button>
         </div>
         <p class="muted small" data-i18n="perf.note">Medido con el registro del propio juego al cerrarlo: FPS reales (mediana de ventanas de 5 s). «Escenas ligeras» = pocas llamadas de dibujo por fotograma (cinemáticas y planos cerrados). El informe no lleva tu nombre, rutas ni identificadores, y nada se envía solo.</p>
         <div class="panel" id="perf-last"></div>
@@ -536,6 +538,34 @@
     <h3 data-i18n="last.title">Última partida</h3>
     <div id="fps-body" class="rec"></div>
     <div class="row-buttons"><button class="ghost" id="fps-close" data-i18n="close">Cerrar</button></div>
+  </dialog>
+
+  <dialog id="report-dialog" class="panel">
+    <h3 data-i18n="rep.title">Informar de un problema</h3>
+    <label for="rep-kind" data-i18n="rep.kind">Tipo de incidencia</label>
+    <select id="rep-kind">
+      <option value="crash" data-i18n="rep.k.crash">Crash / se cierra</option>
+      <option value="bug" data-i18n="rep.k.bug">Otro fallo</option>
+      <option value="perf" data-i18n="rep.k.perf">Rendimiento</option>
+    </select>
+    <label for="rep-note" data-i18n="rep.note">Qué pasó (opcional)</label>
+    <textarea id="rep-note" maxlength="600" rows="3"></textarea>
+    <p class="muted small" id="rep-last"></p>
+    <label class="rep-check"><input type="checkbox" id="rep-dump"> <span data-i18n="rep.dump">Incluir volcado de crash (puede pesar unos MB; sin datos personales)</span></label>
+    <p class="muted small" id="rep-dump-note"></p>
+    <h4 data-i18n="rep.step1">Paso 1: crear el informe</h4>
+    <div class="row-buttons">
+      <button class="ghost" id="rep-make" data-i18n="report.zip">Crear informe (ZIP)</button>
+      <span class="muted small" id="rep-made" role="status"></span>
+    </div>
+    <h4 data-i18n="rep.step2">Paso 2: abrir la incidencia</h4>
+    <p class="muted small" data-i18n="rep.help">Arrastra el ZIP a la incidencia; hace falta una cuenta gratuita de GTAHub.</p>
+    <div class="row-buttons">
+      <button class="primary" id="rep-issue" data-i18n="rep.issue">Abrir incidencia en GTAHub</button>
+      <button class="ghost" id="rep-folder" data-i18n="rep.folder">Abrir carpeta del informe</button>
+      <button class="ghost" id="rep-copy" data-i18n="rep.copy">Copiar ruta</button>
+      <button class="ghost" id="rep-close" data-i18n="close">Cerrar</button>
+    </div>
   </dialog>
 
   <dialog id="text-dialog" class="panel">

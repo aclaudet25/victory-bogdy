@@ -30,6 +30,7 @@ mod perf;
 mod prepare;
 mod redact;
 mod report;
+mod issue;
 mod providers;
 mod safemode;
 mod saves;
@@ -2818,31 +2819,114 @@ fn perf_report() -> String {
 /// anywhere. Its path.
 #[tauri::command]
 async fn create_report(app: AppHandle) -> Result<String, String> {
-    let path = tauri::async_runtime::spawn_blocking(|| {
-        let folder = storage::default_backups().and_then(|d| d.parent().map(|p| p.join("BY BOGDY Reports"))).ok_or("no Documents folder")?;
-        let private = private_dir()?;
-        let pc = pcinfo::read();
-        if let Ok(p) = pc_file() {
-            let _ = serde_json::to_string_pretty(&pc).map(|t| write_atomic(&p, t.as_bytes()));
-        }
-        let parts = report::Parts {
-            summary: build_report(),
-            pc: serde_json::to_string_pretty(&pc).unwrap_or_default(),
-            config: config_for_report(&read_config()),
-            logs_dir: runtime_logs_dir()?,
-            files: vec![
-                ("start-errors.txt".into(), script_err_file()?),
-                ("settings/amd-settings.txt".into(), settings_file()?),
-                ("settings/settings.ini".into(), storage::title_dir(&private).join("settings.ini")),
-            ],
-        };
-        report::write(&folder, &parts, &private_values(), now_secs())
-    })
-    .await
-    .map_err(|e| e.to_string())??;
+    let (path, _) = tauri::async_runtime::spawn_blocking(|| make_report(false)).await.map_err(|e| e.to_string())??;
     use tauri_plugin_opener::OpenerExt;
     let _ = app.opener().reveal_item_in_dir(&path);
     Ok(path.display().to_string())
+}
+
+fn reports_folder() -> Result<PathBuf, String> {
+    storage::default_backups().and_then(|d| d.parent().map(|p| p.join("BY BOGDY Reports"))).ok_or_else(|| "no Documents folder".to_string())
+}
+
+/// The engine's own crash files: `crashes.log` and the small `crash.dmp` beside it.
+fn engine_crash_files() -> Result<(PathBuf, PathBuf), String> {
+    let dir = storage::title_dir(&private_dir()?);
+    Ok((dir.join("crashes.log"), dir.join("crash.dmp")))
+}
+
+/// The ZIP of the report; the engine's dump goes in only when `include_dump` (the player's box).
+fn make_report(include_dump: bool) -> Result<(PathBuf, report::DumpState), String> {
+    let folder = reports_folder()?;
+    let private = private_dir()?;
+    let pc = pcinfo::read();
+    if let Ok(p) = pc_file() {
+        let _ = serde_json::to_string_pretty(&pc).map(|t| write_atomic(&p, t.as_bytes()));
+    }
+    let (crash_log, crash_dump) = engine_crash_files()?;
+    let parts = report::Parts {
+        summary: build_report(),
+        pc: serde_json::to_string_pretty(&pc).unwrap_or_default(),
+        config: config_for_report(&read_config()),
+        logs_dir: runtime_logs_dir()?,
+        files: vec![
+            ("start-errors.txt".into(), script_err_file()?),
+            ("settings/amd-settings.txt".into(), settings_file()?),
+            ("settings/settings.ini".into(), storage::title_dir(&private).join("settings.ini")),
+            ("engine/crashes.log".into(), crash_log),
+        ],
+        dump: include_dump.then_some(crash_dump),
+    };
+    report::write_with_dump(&folder, &parts, &private_values(), now_secs())
+}
+
+/// What the report dialog shows before anything is made.
+#[derive(Serialize)]
+struct ReportPreview {
+    /// A short reason read from the engine's `crashes.log` ("" when there is none).
+    reason: String,
+    has_log: bool,
+    has_dump: bool,
+    dump_bytes: u64,
+    /// The most a dump may weigh to go in.
+    dump_limit: u64,
+}
+
+#[tauri::command]
+fn report_preview() -> ReportPreview {
+    let (log, dump) = engine_crash_files().unwrap_or_default();
+    let crash = report::end_of(&log).and_then(|t| issue::last_crash(&t));
+    let dump_bytes = std::fs::symlink_metadata(&dump).ok().filter(|m| m.is_file()).map_or(0, |m| m.len());
+    ReportPreview {
+        reason: crash.map(|c| perf::sanitize(&c.reason, &private_values())).unwrap_or_default(),
+        has_log: log.is_file(),
+        has_dump: dump_bytes > 0,
+        dump_bytes,
+        dump_limit: report::DUMP_MAX,
+    }
+}
+
+/// A report that was made: where it is, how big, and what became of the dump.
+#[derive(Serialize)]
+struct ReportMade {
+    path: String,
+    name: String,
+    bytes: u64,
+    /// "not_asked", "included", "missing", "too_big" or "personal" ([`report::DumpState::code`]).
+    dump: &'static str,
+}
+
+/// Step 1 of the guided report: the ZIP, with the engine's dump only if `include_dump`.
+#[tauri::command]
+async fn report_make(include_dump: bool) -> Result<ReportMade, String> {
+    let (path, state) = tauri::async_runtime::spawn_blocking(move || make_report(include_dump)).await.map_err(|e| e.to_string())??;
+    Ok(ReportMade {
+        bytes: std::fs::metadata(&path).map_or(0, |m| m.len()),
+        name: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        path: path.display().to_string(),
+        dump: state.code(),
+    })
+}
+
+/// The full path of a report the launcher made (for "Copy path"); only its own report names.
+#[tauri::command]
+fn report_path(name: String) -> Result<String, String> {
+    if !issue::valid_report_name(&name) {
+        return Err("not a report of this launcher".into());
+    }
+    Ok(reports_folder()?.join(name).display().to_string())
+}
+
+/// Opens the reports folder, with the report selected when there is one.
+#[tauri::command]
+fn open_report_folder(app: AppHandle, name: Option<String>) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let folder = reports_folder()?;
+    if let Some(file) = name.filter(|n| issue::valid_report_name(n)).map(|n| folder.join(n)).filter(|f| f.is_file()) {
+        return app.opener().reveal_item_in_dir(file).map_err(|e| e.to_string());
+    }
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    app.opener().open_path(folder.display().to_string(), None::<&str>).map_err(|e| e.to_string())
 }
 
 /// The launcher's config as a report holds it: no folders, no profile names.
@@ -2877,6 +2961,63 @@ fn issue_url(report: &str) -> Result<String, String> {
 fn open_issue(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
     let url = issue_url(&build_report())?;
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// The facts a `[crash]` / `[bug]` issue carries: versions, card and driver, the memory stretch
+/// the engine applied, the profile and the picture choices. Read from files; not yet cleaned.
+fn issue_facts() -> issue::Facts {
+    let c = read_config();
+    let history = read_history();
+    let pc: Option<advice::PcInfo> = pc_file().ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok());
+    let settings = read_settings();
+    let engine = history.last().map_or(c.selected.clone(), |s| s.tag.clone());
+    let build = version_dir(&engine).ok().filter(|_| valid_tag(&engine)).and_then(|d| built_for(&d)).unwrap_or_default();
+    let get = |k: &str| settings.get(k).cloned().unwrap_or_default();
+    let tier = vram_tier_info();
+    let fsr = [get("VICTORY_MENU_FSR_QUALITY"), get("VICTORY_FSR_VERSION")].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" v");
+    issue::Facts {
+        launcher: LAUNCHER_VERSION.to_string(),
+        build,
+        gpu: pc.as_ref().map(|p| p.gpu.clone()).unwrap_or_default(),
+        driver: pc.as_ref().map(|p| p.driver.clone()).unwrap_or_default(),
+        vram_mb: pc.as_ref().map_or(tier.vram_mb, |p| p.vram_mb),
+        vram_tier: if tier.tier == "na" { String::new() } else { tier.tier.to_string() },
+        profile: c.amd_profile.clone(),
+        picture: history.last().map_or_else(|| get("VICTORY_MENU_PICTURE"), |s| s.picture.clone()),
+        upscaler: fsr,
+        framegen: get("VICTORY_MENU_FRAMEGEN"),
+        quality: c.quality.clone(),
+        engine,
+    }
+}
+
+/// The new-issue link for `kind` ("perf", "crash" or "bug"): the summary written in, to be read
+/// and sent by the player with his own GTAHub account. `zip` is the name of the report he made
+/// (named in the text so he knows what to attach); `note` is what he typed.
+fn issue_link(kind: &str, note: &str, zip: Option<&str>) -> Result<String, String> {
+    let kind = issue::Kind::parse(kind).ok_or("unknown kind of issue")?;
+    let zip = zip.filter(|z| issue::valid_report_name(z));
+    if kind == issue::Kind::Perf {
+        let extra = zip.map(|z| format!("\n- Informe adjunto / Attached report: {z}\n")).unwrap_or_default();
+        return issue_url(&format!("{}{extra}", build_report()));
+    }
+    let secrets = private_values();
+    let clean = |s: &str| perf::sanitize(s, &secrets);
+    let crash = engine_crash_files().ok().and_then(|(log, _)| report::end_of(&log)).and_then(|t| issue::last_crash(&t));
+    let sections = issue::sections(kind, &issue_facts(), crash.as_ref(), note, zip, &clean);
+    let reason = match (&crash, note.trim()) {
+        (Some(c), _) => clean(&c.reason),
+        (None, n) if !n.is_empty() => clean(n),
+        _ => String::new(),
+    };
+    issue::url(GTAHUB, kind, &reason, &sections)
+}
+
+#[tauri::command]
+fn open_issue_kind(app: AppHandle, kind: String, note: Option<String>, zip: Option<String>) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = issue_link(&kind, note.as_deref().unwrap_or(""), zip.as_deref())?;
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
@@ -4113,6 +4254,11 @@ pub fn run() {
             compare_versions,
             perf_report,
             create_report,
+            report_preview,
+            report_make,
+            report_path,
+            open_report_folder,
+            open_issue_kind,
             preset_levels,
             apply_level,
             crash_offer,

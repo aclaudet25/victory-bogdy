@@ -233,6 +233,48 @@ Object.assign(STRINGS.en, {
   'lvl.ask': 'Set the {level} level? It changes: {changes}. If the picture changes, pipelines have to be prepared again.',
 });
 
+// Guided report: ZIP, then the GTAHub issue (launcher 1.8.0).
+Object.assign(STRINGS.es, {
+  'rep.title': 'Informar de un problema', 'rep.kind': 'Tipo de incidencia',
+  'rep.k.crash': 'Crash (el juego se cierra)', 'rep.k.bug': 'Otro fallo', 'rep.k.perf': 'Rendimiento',
+  'rep.note': 'Qué pasó (opcional)', 'rep.crashbtn': 'Informar de un crash', 'rep.problem': 'Informar de este problema',
+  'rep.step1': 'Paso 1: crear el informe', 'rep.step2': 'Paso 2: abrir la incidencia',
+  'rep.help': 'Arrastra el ZIP a la incidencia; hace falta una cuenta gratuita de GTAHub. Nada se envía solo: el informe se queda en Documentos y la incidencia se abre en tu navegador para que la revises y la envíes tú. Se quitan nombres de usuario, correos y claves; no incluye archivos del juego ni partidas.',
+  'rep.issue': 'Abrir incidencia en GTAHub', 'rep.folder': 'Abrir carpeta del informe', 'rep.copy': 'Copiar ruta',
+  'rep.last': 'Último cierre del motor: {reason}.', 'rep.nolog': 'El motor no ha dejado crashes.log: se usará lo que haya.',
+  'rep.dump': 'Incluir volcado de crash (puede pesar unos MB; sin datos personales)',
+  'rep.dump.none': 'No hay volcado de crash guardado.',
+  'rep.dump.size': 'Volcado guardado: {mb} MB (máximo {limit} MB). Si el ZIP pasa de unos {warn} MB, GTAHub puede rechazarlo (límite por defecto de Forgejo; el de GTAHub no está comprobado): crea el informe otra vez sin la casilla.',
+  'rep.made': 'Creado: {name} ({size})',
+  'rep.dump.included': 'incluye el volcado', 'rep.dump.missing': 'no había volcado', 'rep.dump.too_big': 'volcado demasiado grande: no se incluyó',
+  'rep.dump.personal': 'el volcado lleva datos tuyos: no se incluyó',
+  'rep.big': 'Pesa {mb} MB: si GTAHub lo rechaza (unos {warn} MB por defecto), créalo otra vez sin el volcado.',
+  'rep.offer': 'Informe creado. ¿Abrir ahora la incidencia en GTAHub? Arrastra el ZIP a la incidencia; hace falta una cuenta gratuita de GTAHub.',
+  'rep.opened': 'Se abrió GTAHub: revisa el texto y envíalo tú si quieres.',
+  'rep.nozip': 'Aún no hay informe: pulsa el paso 1.', 'rep.copied': 'Ruta copiada.',
+  'inst.fail': 'La instalación falló: ',
+});
+Object.assign(STRINGS.en, {
+  'rep.title': 'Report a problem', 'rep.kind': 'Kind of issue',
+  'rep.k.crash': 'Crash (the game closes)', 'rep.k.bug': 'Other fault', 'rep.k.perf': 'Performance',
+  'rep.note': 'What happened (optional)', 'rep.crashbtn': 'Report a crash', 'rep.problem': 'Report this problem',
+  'rep.step1': 'Step 1: create the report', 'rep.step2': 'Step 2: open the issue',
+  'rep.help': 'Drag the ZIP onto the issue; a free GTAHub account is needed. Nothing is sent by itself: the report stays in Documents and the issue opens in your browser for you to read and submit. User names, email addresses and keys are removed; no game files or saved games are in it.',
+  'rep.issue': 'Open issue on GTAHub', 'rep.folder': 'Open report folder', 'rep.copy': 'Copy path',
+  'rep.last': "The engine's last close: {reason}.", 'rep.nolog': 'The engine left no crashes.log: what there is will be used.',
+  'rep.dump': 'Include crash dump (may weigh a few MB; no personal data)',
+  'rep.dump.none': 'No crash dump is saved.',
+  'rep.dump.size': "Saved dump: {mb} MB (at most {limit} MB). If the ZIP goes over about {warn} MB, GTAHub may reject it (Forgejo's default limit; GTAHub's own is not checked): make the report again with the box off.",
+  'rep.made': 'Created: {name} ({size})',
+  'rep.dump.included': 'the dump is in', 'rep.dump.missing': 'there was no dump', 'rep.dump.too_big': 'dump too big: left out',
+  'rep.dump.personal': 'the dump holds your own data: left out',
+  'rep.big': 'It weighs {mb} MB: if GTAHub rejects it (about {warn} MB by default), make it again without the dump.',
+  'rep.offer': 'Report created. Open the GTAHub issue now? Drag the ZIP onto the issue; a free GTAHub account is needed.',
+  'rep.opened': 'GTAHub opened: read the text and submit it yourself if you want.',
+  'rep.nozip': 'No report yet: press step 1.', 'rep.copied': 'Path copied.',
+  'inst.fail': 'The installation failed: ',
+});
+
 // "Create report" (ZIP).
 Object.assign(STRINGS.es, {
   'report.zip': 'Crear informe (ZIP)', 'report.making': 'Creando el informe…', 'report.done': 'Informe creado: {path}',
@@ -791,7 +833,9 @@ async function install(tag) {
         if (!(await ensureRuntime(tag))) { showPrep(t('pre.rtblock'), 0); return; }
         await invoke('prepare_version', { tag });
       } catch (e) {
-        showPrep(String(e) === 'cancelled' ? t('prep.cancelled') : t('prep.fail') + errText(e), 0);
+        const stopped = String(e) === 'cancelled';
+        showPrep(stopped ? t('prep.cancelled') : t('prep.fail') + errText(e), 0, '', !stopped);
+        if (!stopped) repProblem = String(e);
         return;
       } finally {
         preparing = false;
@@ -801,7 +845,11 @@ async function install(tag) {
     }
     toast(`${versionLabel(tag)} ✓`, 'ok');
   }
-  catch (e) { toast(errText(e), 'err'); }
+  catch (e) {
+    toast(errText(e), 'err');
+    // A download or install that failed: the problem can be reported with the same guided flow.
+    repProblem = String(e); showPrep(t('inst.fail') + errText(e), 0, '', true);
+  }
   finally { busy.delete(tag); renderReleases(); renderChecks(); showNewVersion(); loadExperiments(); }
 }
 
@@ -950,7 +998,14 @@ function wire() {
   $('#btn-apply-rec').onclick = applyRecommendation;
   $('#btn-report-view').onclick = async () => { await beforeReport(); const pre = $('#perf-report'); pre.textContent = await invoke('perf_report'); pre.hidden = false; };
   $('#btn-report-copy').onclick = copyReport;
-  $('#btn-report-zip').onclick = createReport;
+  $('#btn-report-zip').onclick = () => openReport('bug');
+  $('#btn-report-crash').onclick = () => openReport('crash');
+  $('#prep-report').onclick = () => openReport('bug', repProblem);
+  $('#rep-make').onclick = makeReport;
+  $('#rep-issue').onclick = openIssueFor;
+  $('#rep-folder').onclick = openReportFolder;
+  $('#rep-copy').onclick = copyReportPath;
+  $('#rep-close').onclick = () => $('#report-dialog').close();
   $('#btn-report-issue').onclick = async () => { try { const played = await beforeReport(); if (!played) return; await invoke('open_issue'); toast(t('perf.issueNote'), 'ok'); } catch (e) { toast(String(e), 'err'); } };
   $('#clean-scan').onclick = scanClean;
   $('#clean-delete').onclick = deleteClean;
@@ -988,8 +1043,9 @@ function renderRollback() {
   if (prev) { b.textContent = t('rollback') + versionLabel(prev); b.onclick = async () => { try { state = await invoke('rollback_engine', { tag: prev }); } catch (e) { toast(errText(e), 'err'); return; } renderSettings(); renderChecks(); $('#play-version').value = prev; loadExperiments(); startGame(prev); }; }
 }
 
-function showPrep(text, pct, tag = '') {
+function showPrep(text, pct, tag = '', problem = false) {
   const panel = $('#prep'), bar = $('#prep-bar');
+  $('#prep-report').hidden = !problem;
   const pending = pct == null;
   const n = pending ? 0 : Math.max(0, Math.min(100, pct));
   const digits = n > 0 && n < 100 ? Math.min(99.9, Math.floor(n * 10) / 10) : n;
@@ -1109,7 +1165,8 @@ async function startGame(tag, skip = false) {
           const stopped = String(e) === 'cancelled';
           // The panel stays, with the reason and the way to play anyway.
           $('#prep-cancel').hidden = true;
-          showPrep(`${stopped ? t('prep.cancelled') : t('prep.fail') + errText(e)} ${isV22(tag) ? '' : t('prep.anyway')}`, 0);
+          showPrep(`${stopped ? t('prep.cancelled') : t('prep.fail') + errText(e)} ${isV22(tag) ? '' : t('prep.anyway')}`, 0, '', !stopped);
+          if (!stopped) repProblem = String(e);
           return;
         }
         prepared = true;
@@ -1127,7 +1184,10 @@ async function startGame(tag, skip = false) {
     }
     const rtPrep = await invoke('play', { tag, prepared, safe });
     toast(rtPrep ? t('rtPreparing') : t('started'), 'ok');
-  } catch (e) { toast(errText(e), 'err'); }
+  } catch (e) {
+    toast(errText(e), 'err');
+    if (String(e) !== 'cancelled') { repProblem = String(e); showPrep(errText(e), 0, '', true); }
+  }
   finally { renderRollback(); setTimeout(() => { starting = false; renderChecks(); }, 4000); }
 }
 
@@ -1222,17 +1282,75 @@ T.event.listen('game-failed', ({ payload }) => {
     body.append(pre);
   }
   body.append(el('p', 'muted small', t('fail.help')));
-  const report = el('button', 'ghost', t('report.zip')); report.onclick = createReport; body.append(report);
+  const report = el('button', 'ghost', t('rep.problem')); report.onclick = () => { try { $('#fps-dialog').close(); } catch { /* closed */ } openReport('crash', ''); }; body.append(report);
   try { $('#fps-dialog').showModal(); } catch { /* already open */ }
   refreshState();
 });
 
-// One ZIP on this PC (logs, settings, PC facts; personal data removed). Never sent anywhere.
-async function createReport() {
-  if (!await ask(t('report.ask'))) return;
-  toast(t('report.making'), 'ok');
-  try { const path = await invoke('create_report'); toast(fill(t('report.done'), { path }), 'ok'); }
+// Guided report (launcher 1.8.0): 1. one ZIP on this PC (logs, settings, PC facts; personal data
+// removed), 2. GTAHub's new-issue page with the summary written in. Nothing is sent by the launcher:
+// the player drags the ZIP onto the issue with his own free GTAHub account.
+let repState = { name: '' };
+let repProblem = '';
+// A ZIP above this is warned about: Forgejo's default attachment limit is about 4 MB; GTAHub's own limit is not verified.
+const ATTACH_WARN_MB = 4;
+
+async function openReport(kind = 'crash', note = '') {
+  repState = { name: '' };
+  $('#rep-kind').value = kind;
+  $('#rep-note').value = String(note).slice(0, 300);
+  $('#rep-made').textContent = '';
+  $('#rep-dump').checked = false;
+  let pv = null;
+  try { pv = await invoke('report_preview'); } catch { /* the dialog still works */ }
+  $('#rep-last').textContent = pv && pv.has_log ? fill(t('rep.last'), { reason: pv.reason || '?' }) : t('rep.nolog');
+  $('#rep-dump').disabled = !(pv && pv.has_dump);
+  $('#rep-dump-note').textContent = pv && pv.has_dump
+    ? fill(t('rep.dump.size'), { mb: (pv.dump_bytes / 1048576).toFixed(1), limit: Math.round(pv.dump_limit / 1048576), warn: ATTACH_WARN_MB })
+    : t('rep.dump.none');
+  try { $('#report-dialog').showModal(); } catch { /* already open */ }
+}
+
+async function makeReport() {
+  const make = $('#rep-make'); make.disabled = true;
+  $('#rep-made').textContent = t('report.making');
+  try {
+    const r = await invoke('report_make', { includeDump: $('#rep-dump').checked });
+    repState = { name: r.name };
+    const mb = r.bytes / 1048576;
+    const parts = [fill(t('rep.made'), { name: r.name, size: `${mb.toFixed(1)} MB` })];
+    if (r.dump !== 'not_asked') parts.push(t(`rep.dump.${r.dump}`));
+    if (mb > ATTACH_WARN_MB) parts.push(fill(t('rep.big'), { mb: mb.toFixed(1), warn: ATTACH_WARN_MB }));
+    $('#rep-made').textContent = parts.join(' · ');
+    if (await ask(t('rep.offer'))) await openIssueFor();
+  } catch (e) { $('#rep-made').textContent = ''; toast(errText(e), 'err'); }
+  finally { make.disabled = false; }
+}
+
+async function openIssueFor() {
+  try {
+    try { await invoke('analyse_pc'); } catch { /* the summary says it is missing */ }
+    await invoke('open_issue_kind', { kind: $('#rep-kind').value, note: $('#rep-note').value, zip: repState.name || null });
+    toast(t('rep.opened'), 'ok');
+  } catch (e) { toast(errText(e), 'err'); }
+}
+
+async function openReportFolder() {
+  try { await invoke('open_report_folder', { name: repState.name || null }); }
   catch (e) { toast(errText(e), 'err'); }
+}
+
+async function copyReportPath() {
+  if (!repState.name) { toast(t('rep.nozip'), 'err'); return; }
+  try {
+    const text = await invoke('report_path', { name: repState.name });
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const area = el('textarea'); area.value = text; document.body.append(area); area.select();
+      document.execCommand('copy'); area.remove();
+    }
+    toast(t('rep.copied'), 'ok');
+  } catch (e) { toast(errText(e), 'err'); }
 }
 
 async function analyse() {
