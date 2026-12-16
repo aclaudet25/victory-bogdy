@@ -1,4 +1,18 @@
-# Build the V2.4.0 engine on Windows x64
+# Launcher 1.7.1 · Windows x64
+
+Use the launcher-v1.7.1 tag and the pinned Rust toolchain. Install the MSVC C++ build tools and WebView2.
+
+```powershell
+git clone --branch launcher-v1.7.1 https://git.gtahub.st/ByBogdy/victory-bogdy.git
+Set-Location victory-bogdy/launcher/src-tauri
+cargo test --locked --lib
+cargo build --locked --release --bin victory-bogdy-launcher
+```
+
+The optional live test downloads V2.4.0 into a temporary directory. Close the game before running `cargo test --locked --lib gtahub_live_install -- --ignored`.
+
+## V2.4.0 engine
+
 
 For a ready-to-use package, see [installation](INSTALLATION.md) or [instalación](INSTALLATION.es.md). The engine source lives at the [v2.4.0 tag](https://git.gtahub.st/ByBogdy/victory-bogdy/src/tag/v2.4.0).
 

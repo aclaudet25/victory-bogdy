@@ -1,5 +1,9 @@
 # Instalar V2.4.0 desde GTAHub
 
+**[Descargar Launcher 1.7.1 para Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.1/VIctory-Bogdy-Launcher.exe)**
+
+## Instalación manual
+
 [English](INSTALLATION.md) · [Requisitos](QUICK_START.es.md)
 
 Descarga las cuatro partes numeradas del ZIP desde [GTAHub](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) a una carpeta vacía. Abre PowerShell 7 en esa carpeta. Pega el bloque para unir las partes en orden y verificar el ZIP completo. Si ya existe un ZIP con ese nombre, el comando se detendrá sin reemplazarlo.

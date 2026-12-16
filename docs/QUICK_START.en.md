@@ -1,13 +1,28 @@
-# VIctory Bogdy V2.4.0 for Windows
+# VIctory Bogdy · V2.4.0
 
-[Español](QUICK_START.es.md) · [GTAHub release](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0)
+## [Download Launcher 1.7.1 for Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.1/VIctory-Bogdy-Launcher.exe)
 
-You can install V2.4.0 without a launcher. Launcher 1.7.1 is a private build awaiting a download test.
+The launcher downloads, joins and verifies V2.4.0 automatically. You only need `VIctory-Bogdy-Launcher.exe`.
 
-You need Windows x64, a CPU with AVX2, BMI2 and FMA, PowerShell 7, the Visual C++ x64 Redistributable and your own authorized game installation. Radeon has been tested. GeForce support is experimental.
+[Español](../README.es.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Support](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Release notes](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.1)
 
-1. Download **all four parts** ending in `.zip.001`, `.zip.002`, `.zip.003` and `.zip.004` from [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0). Keep their original names in one folder.
-2. [Join and verify the ZIP](INSTALLATION.md), then extract the entire archive with its folders. The standalone executable lacks the supporting files.
-3. Double-click **PLAY.cmd**. Select the folder containing `game_scarlett_master.exe`. The selection is stored in `game-folder.txt`. Remove that text file to choose again.
+### Getting started
 
-**PREPARAR.cmd** optionally prepares shaders and pipelines before you play. Logs are in `%LOCALAPPDATA%\VIctoryBogdy\amd-preload-v1\logs`. When [reporting a problem](https://git.gtahub.st/ByBogdy/victory-bogdy/issues), include your GPU, driver and error text. Remove personal paths and never upload game files or saves.
+1. Save the launcher in a folder you own and open it.
+2. Under **Versions**, choose **V2.4.0** and click **Install**. The launcher checks the SHA-256 before extracting the files.
+3. Select the folder containing `game_scarlett_master.exe` from your own authorized game installation.
+4. Click **Play** and wait for the initial preparation to finish. It may take over an hour depending on your PC.
+
+### Requirements and compatibility
+
+Windows x64, PowerShell 7, Visual C++ Redistributable x64 and a CPU with AVX2, BMI2 and FMA. Tested on AMD Radeon. NVIDIA is experimental and this launcher does not download DLSS. No game files are included. Back up your saves before updating.
+
+[Quick start](QUICK_START.en.md) · [Manual installation](INSTALLATION.md) · [Troubleshooting](TROUBLESHOOTING.md)
+
+### Community
+
+Join [Discord](https://discord.gg/Q2qbVBvW9c) to share results or [support development on Ko-fi](https://ko-fi.com/bybogdy). To [report an issue](https://git.gtahub.st/ByBogdy/victory-bogdy/issues/new), include the version, GPU, driver and error message. Keep personal details, saves and game files private.
+
+---
+
+[Launcher](../launcher/) · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/src/tag/v2.4.0) · [GPL-3.0](../LICENSE) · [Credits](PROVENANCE.md)

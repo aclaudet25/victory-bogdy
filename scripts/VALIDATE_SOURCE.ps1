@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$AllowDirty)
+param([switch]$AllowDirty, [switch]$SourceOnly)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -16,7 +16,7 @@ if (!$AllowDirty) {
 $files = @(Run-Git -Arguments @('ls-files', '--cached', '--others', '--exclude-standard')) | Select-Object -Unique
 if (!$files.Count) { throw 'No source files found.' }
 $patterns = @(
-    '(?i)[A-Z]:[\\/]Users[\\/][^\\/\s]+',
+    '(?i)[A-Z]:[\\/]Users[\\/](?!<(?:user|name)>)[^\\/\s]+',
     '(?i)\bDESKTOP-[A-Z0-9]+\b',
     '(?i)discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]+',
     '\bgh[pousr]_[A-Za-z0-9]{20,}\b',
@@ -27,8 +27,8 @@ foreach ($relative in $files) {
     $path = Join-Path $root $relative
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing tracked file: $relative" }
     $ext = [IO.Path]::GetExtension($relative).ToLowerInvariant()
-    $projectLogo = $relative -eq 'docs/logo.svg'
-    if (($ext -notin @('.rs','.toml','.lock','.md','.ps1','.cmd','.yml','.yaml','.gitignore','.gitattributes','.victory-root','.sh','') -and !$projectLogo) -or
+    $projectAsset = $relative -eq 'docs/logo.svg' -or ($relative.StartsWith('launcher/') -and $ext -in @('.json','.css','.js','.html','.desktop'))
+    if (($ext -notin @('.rs','.toml','.lock','.md','.ps1','.cmd','.yml','.yaml','.gitignore','.gitattributes','.victory-root','.sh','') -and !$projectAsset) -or
         $relative -match '(?i)(^|/)(logs|backups|cache|local|dependencies|\.secrets)/|^releases/|SYSTEM_AUDIT|PC_SETTINGS_BACKUP') {
         throw "Forbidden publication artifact: $relative"
     }
@@ -44,6 +44,7 @@ foreach ($relative in $files) {
         if ($errors.Count) { throw "PowerShell parse error: $relative" }
     }
 }
+if ($SourceOnly) { Write-Output 'Source hygiene passed'; return }
 Push-Location $root
 try {
     & cargo fmt --all -- --check

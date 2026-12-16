@@ -1,6 +1,6 @@
 # Project status
 
-Current release · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) · [Installation](../README.md) · [Instalación](../README.es.md)
+[Launcher 1.7.1](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.1/VIctory-Bogdy-Launcher.exe) · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) · [Installation](../README.md) · [Instalación](../README.es.md)
 
 ## Historical engineering notes
 

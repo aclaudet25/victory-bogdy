@@ -2,7 +2,9 @@
 
 ## 2026-12-16 · GTAHub download verification
 
-The private Windows launcher 1.7.1 downloaded the four V2.4.0 assets and installed the engine in a fresh profile. The concatenated ZIP matched SHA-256 `b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840`. The installed executable matched SHA-256 `66268d7dfc09e19093f3befa908aad7b6cf305d33fcaf890a3e593bb47e63348`. Installation was checked separately from gameplay.
+The Windows test build of launcher 1.7.1 downloaded the four V2.4.0 assets and installed the engine in a fresh profile. The concatenated ZIP matched SHA-256 `b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840`. The installed executable matched SHA-256 `66268d7dfc09e19093f3befa908aad7b6cf305d33fcaf890a3e593bb47e63348`. Installation was checked separately from gameplay.
+
+The launcher library suite passed 248 tests with 7 ignored. A separate live installation test passed using the official GTAHub assets. The Windows preparation log recorded 107,874 cached pipelines and zero compiled. These results do not establish frame rates or NVIDIA compatibility.
 
 ## Historical test records
 
