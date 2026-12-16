@@ -919,6 +919,11 @@ function wire() {
   $('#play-version').onchange = async (e) => { await saveConfig({ selected: e.target.value }); loadExperiments(); loadCache(); loadPreplay(); };
   window.addEventListener('focus', refreshState);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshState(); });
+  // The window's own animations rest while it is hidden or out of focus (the game is in front): html.still.
+  const ambient = () => document.documentElement.classList.toggle('still', document.hidden || !document.hasFocus());
+  ['focus', 'blur'].forEach((ev) => window.addEventListener(ev, ambient));
+  document.addEventListener('visibilitychange', ambient);
+  ambient();
   $('#experiment').onchange = (e) => saveConfig({ experiment: e.target.value });
   $('#cpu-build').onchange = async (e) => { await saveConfig({ cpu_build: e.target.value }); toast(t('build.again'), 'ok'); loadReleases(); };
   $('#skip-prep').onchange = (e) => saveConfig({ skip_preparation: e.target.checked });
