@@ -91,6 +91,11 @@ pub fn is_v24_or_later(tag: &str) -> bool {
     at_least(tag, (2, 4, 0))
 }
 
+/// The same for 2.5.0: its scripts turn the Play page's frame generator into a start value (F10 rows stay free).
+pub fn is_v25_or_later(tag: &str) -> bool {
+    at_least(tag, (2, 5, 0))
+}
+
 fn at_least(tag: &str, min: (u64, u64, u64)) -> bool {
     let core = tag.strip_prefix('v').unwrap_or(tag);
     let core = core.split(['-', '+']).next().unwrap_or("");
@@ -143,7 +148,8 @@ const V22_SDL3_ARCHIVE: &str = "274a51d063f1e66dc4a529af80e52e5f9de382be3f045b84
 const V22_SDL3_FILE: &str = "6cffcf8abea2d0368ac7685e1e9bdf02a4f8d02bc33f623801f5898de70c9aa1";
 const V22_SDL3_LICENSE: &str = "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd";
 
-/// Intel XeSS SDK 3.0.2 (official Intel release; archive SHA-256 checked 2026-12-12). The
+/// Intel XeSS libraries (official Intel release; archive SHA-256 checked 2026-12-12): libxess 2.0.2.68,
+/// libxess_fg 1.3.1.78, libxell 1.3.2.10 (the files' own versions, read from the DLLs; an older note named the package "SDK 3.0.2"). The
 /// V2.2 engine loads XeSS upscaling and XeSS frame generation from `xess\` beside the program, on
 /// any card, so these files are shared by AMD and NVIDIA.
 const V22_XESS_ARCHIVE: &str = "88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990";

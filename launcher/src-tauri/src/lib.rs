@@ -3561,8 +3561,15 @@ fn engine_env(config: &Config, tag: &str, dir: &Path, script_text: &str, own: bo
     let v22 = providers::is_v22_or_later(tag);
     let mut fixed = Vec::new();
     if v22 {
+        // V2.5 on: FRAME_GENERATION stays a switch only (ENV_AMD.ps1 turns it into BOGDY_FRAME_GENERATION_DEFAULT, the
+        // value while settings.ini says default) and FRAME_GENERATOR becomes BOGDY_FRAME_GENERATOR_START: neither locks
+        // its F10 row, and what the player changes there is saved in settings.ini (FRAME_GENERATION wins at the next
+        // start; the generator is the Play page's choice at each start). Older versions keep the fixed variable.
+        // The Play page's "off" stays a fixed choice (a file saying 2x must not win over it).
         if let Some(fg) = switches.split(';').find_map(|s| s.strip_prefix("FRAME_GENERATION=")) {
-            fixed.push(("BOGDY_FRAME_GENERATION".to_string(), fg.to_string()));
+            if !providers::is_v25_or_later(tag) || fg == "off" {
+                fixed.push(("BOGDY_FRAME_GENERATION".to_string(), fg.to_string()));
+            }
         }
         // A picture mode sets its own render size.
         let scale = match config.quality.as_str() {
@@ -5076,6 +5083,29 @@ mod tests {
         for (id, profile) in builtin_profiles() {
             assert_eq!(profile.rt_chosen, profile.ray_tracing, "{id}");
         }
+    }
+
+    #[test]
+    fn should_not_lock_the_frame_generation_rows_from_v25() {
+        let script = format!("{V22_SCRIPT}\n{V22_ENV}");
+        let env = |tag: &str, g: &str| {
+            engine_env(&Config { gpu_vendor: "AMD".into(), frame_generator: g.into(), ..Default::default() }, tag, Path::new("v-none"), &script, true, &mut Vec::new())
+        };
+        let has = |e: &[(String, String)], k: &str| e.iter().any(|(n, _)| n == k);
+        for g in ["fsr", "xess"] {
+            // 2.5 on: the choices are switches (the script makes them start values); no fixing variable.
+            let v25 = env("v2.5.0-test3", g);
+            assert!(!has(&v25, "BOGDY_FRAME_GENERATION") && !has(&v25, "BOGDY_FRAME_GENERATOR"), "{v25:?}");
+            let switches = &v25[0].1;
+            assert!(switches.contains(&format!("FRAME_GENERATOR={g}")) && switches.contains("FRAME_GENERATION=2x"), "{switches}");
+            // 2.4: as before.
+            let v24 = env("v2.4.0", g);
+            assert!(v24.contains(&("BOGDY_FRAME_GENERATION".to_string(), "2x".to_string())), "{v24:?}");
+        }
+        // "Off" stays a fixed choice.
+        let off = env("v2.5.0-test3", "off");
+        assert!(off.contains(&("BOGDY_FRAME_GENERATION".to_string(), "off".to_string())), "{off:?}");
+        assert!(providers::is_v25_or_later("v2.5.0") && providers::is_v25_or_later("v2.5.0-test3") && !providers::is_v25_or_later("v2.4.0"));
     }
 
     #[test]
