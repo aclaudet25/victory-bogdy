@@ -33,7 +33,8 @@ foreach ($relative in $files) {
         throw "Forbidden publication artifact: $relative"
     }
     $bytes = [IO.File]::ReadAllBytes($path)
-    if ($bytes.Length -gt 2MB -or $bytes -contains 0) { throw "Non-source artifact: $relative" }
+    if ($bytes.Length -gt 2MB -or ($ext -ne '.png' -and $bytes -contains 0)) { throw "Non-source artifact: $relative" }
+    if ($ext -eq '.png') { if ($bytes[1] -ne 0x50 -or $bytes[2] -ne 0x4E) { throw "Not a PNG: $relative" }; continue }
     $content = [Text.Encoding]::UTF8.GetString($bytes)
     foreach ($pattern in $patterns) {
         if ($content -match $pattern) { throw "Private data or credential pattern in: $relative" }
