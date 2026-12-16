@@ -1,17 +1,15 @@
 # Environment variables · V2.5
 
-<!-- PENDIENTE: unpublished draft; review against the final V2.5.0 engine. -->
-
 [Español](environment-variables.es.md)
 
 This page summarises only what is new in V2.5.0. All of them are **run-time only**: they do not change the shader cache identity and do not require preparing again. A value you set yourself always wins over the script's. Set them in the Windows environment or in `VICTORY_TEST_ENV` before playing.
 
-## Defaults on AMD
+## Defaults on AMD cards of 8.5 GiB or less
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `BOGDY_PIPELINE_FAMILY` | `1` on AMD (set by `ENV_AMD.ps1`); `0` in the engine and on other cards | When a draw asks for a not-yet-built pipeline for the first time, the others sharing its vertex or mesh shader (up to 64) are requested in the background too. `0`, `off`, `false` or `no` also turns off `BOGDY_PIPELINE_HOLD=drawn`. |
-| `BOGDY_PIPELINE_HOLD` | `drawn` on AMD; `all` in the engine and on other cards | `drawn`: the menu waits only for pipelines drawn in earlier launches. Without such a list (under 200 entries) it waits for all of them and says so in the log. `all` keeps only the family. |
+| `BOGDY_PIPELINE_FAMILY` | `1` on AMD cards of 8.5 GiB or less (set by `ENV_AMD.ps1`); not set (`0`) in the engine, on larger AMD cards (16 GiB: every pipeline is built at start-up, as in V2.4) and on other cards | When a draw asks for a not-yet-built pipeline for the first time, the others sharing its vertex or mesh shader (up to 64) are requested in the background too. `0`, `off`, `false` or `no` also turns off `BOGDY_PIPELINE_HOLD=drawn`. |
+| `BOGDY_PIPELINE_HOLD` | `drawn` on AMD cards of 8.5 GiB or less; `all` in the engine, on larger AMD cards and on other cards | `drawn`: the menu waits only for pipelines drawn in earlier launches. Without such a list (under 200 entries) it waits for all of them and says so in the log. `all` keeps only the family. |
 | `VICTORY_VRAM_SAVING` | on | `0` turns off the VRAM saving for AMD cards with 8 GiB or less (see below). |
 
 ## VRAM saving (AMD with 8 GiB or less only)

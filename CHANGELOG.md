@@ -1,17 +1,15 @@
 # VIctory Bogdy
 
-<!-- PENDIENTE: draft, not published. Set the release date and confirm each line after the final test (test3: trees while driving, F9/F10, real launcher). -->
+## 2026-12-16 · V2.5.0 · Launcher 1.8.0
 
-## V2.5.0 · Launcher 1.8.0 · date PENDIENTE
-
-- AMD defaults to `BOGDY_PIPELINE_FAMILY=1` and `BOGDY_PIPELINE_HOLD=drawn` (set by `ENV_AMD.ps1` only on AMD; your own value wins; `BOGDY_PIPELINE_FAMILY=0` turns both off).
+- Deferred pipeline compilation (`BOGDY_PIPELINE_FAMILY=1`, `BOGDY_PIPELINE_HOLD=drawn`) is set by `ENV_AMD.ps1` only on AMD cards of 8.5 GiB or less; on larger cards every pipeline is built at start-up, as in V2.4 (your own value wins; `BOGDY_PIPELINE_FAMILY=0` turns both off).
 - VRAM saving for AMD cards with 8 GiB or less (automatic, `VICTORY_VRAM_SAVING=0` turns it off). Not tested on a real 8 GB card.
 - Fuller crash report: a card/driver/VRAM line in `crashes.log` and a small `crash.dmp` (`BOGDY_CRASH_MINIDUMP=0` disables the dump).
 - Experimental switches, all off by default: `BOGDY_KEEP_COMPUTE`, `BOGDY_THREAD_CAP`, `BOGDY_ZERO_UNSET_VIEWS`, `BOGDY_CUT_INPUT_VIEWS`, `BOGDY_AMD_LEAVE_OUT` and five NVIDIA-only `BOGDY_NV_*` (never tested on an NVIDIA card).
 - New BOGDY VI logo and palette in F9, F10 and the engine icon. Default frame generator in the initial settings is FSR. `START_PACKAGE.cmd` no longer forces `REVERB_BYPASS=1`.
 - Launcher 1.8.0: engine catalogue with one-click update and return to the previous version, selectable install folder, Bogdy Menu from its own repository with SHA-256, guided problem reports to GTAHub (free account, nothing sent automatically) and a new design.
-- Measured on one PC on 2026-12-16 (RX 9060 XT 16 GB, one run per variant, scenes not identical; indicative, not proof): V2.4 23.9 FPS and 19.5 hitches per minute; V2.5 base 41.1 and 2.9; V2.5 configuration B 33.8 and 3.4 with the longest hitch 94 ms. See [release notes](docs/releases/v2.5.0.en.md).
-- Known limits: not tested on 8 GB, NVIDIA or Intel; XeSS upscaling unverified in gameplay; issue 14 (far trees while driving) under investigation.
+- Measured on one PC (RX 9060 XT 16 GB, one run per variant, scenes not identical, large variation between runs; indicative, not proof, no FPS or stability improvement is claimed): V2.4 on 2026-12-15, 23.9 FPS at 7312 draws and 19.5 hitches per minute; V2.5.0 on 2026-12-16, 32.1 FPS at 4931 draws and 7.9 hitches per minute with one hitch of about 1000 ms. See [release notes](docs/releases/v2.5.0.en.md).
+- Known limits: not tested on a real 8 GB card, NVIDIA or Intel; XeSS upscaling unverified in gameplay; issue 14 (far trees while driving) improved but not resolved; GPU hangs on RX 9000 (issues 15 and 17) unresolved; started from the launcher, F10 picture mode is locked and the frame generator is imposed at every start.
 
 ## 2026-12-16 · Launcher 1.7.3
 

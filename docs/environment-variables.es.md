@@ -1,17 +1,15 @@
 # Variables de entorno · V2.5
 
-<!-- PENDIENTE: borrador sin publicar; revisar contra el motor V2.5.0 final. -->
-
 [English](environment-variables.md)
 
 Esta página resume solo lo nuevo de V2.5.0. Todas son **solo de ejecución**: no cambian la identidad de la caché de shaders y no obligan a preparar otra vez. Un valor que pongas tú siempre gana al del script. Se ponen en el entorno de Windows o en `VICTORY_TEST_ENV` antes de jugar.
 
-## Por defecto en AMD
+## Por defecto en tarjetas AMD de 8,5 GiB o menos
 
 | Variable | Por defecto | Qué hace |
 | --- | --- | --- |
-| `BOGDY_PIPELINE_FAMILY` | `1` en AMD (lo pone `ENV_AMD.ps1`); `0` en el motor y en otras tarjetas | Cuando un dibujo pide por primera vez un pipeline no hecho, se piden también, en segundo plano, los que comparten su vertex o mesh shader (hasta 64). `0`, `off`, `false` o `no` apaga también `BOGDY_PIPELINE_HOLD=drawn`. |
-| `BOGDY_PIPELINE_HOLD` | `drawn` en AMD; `all` en el motor y en otras tarjetas | `drawn`: el menú solo espera a los pipelines dibujados en arranques anteriores. Sin lista de arranques anteriores (menos de 200 entradas) espera a todos y lo avisa en el log. `all` deja solo la familia. |
+| `BOGDY_PIPELINE_FAMILY` | `1` en tarjetas AMD de 8,5 GiB o menos (lo pone `ENV_AMD.ps1`); sin poner (`0`) en el motor, en AMD más grandes (16 GiB: se hacen todos los pipelines al arrancar, como en V2.4) y en otras tarjetas | Cuando un dibujo pide por primera vez un pipeline no hecho, se piden también, en segundo plano, los que comparten su vertex o mesh shader (hasta 64). `0`, `off`, `false` o `no` apaga también `BOGDY_PIPELINE_HOLD=drawn`. |
+| `BOGDY_PIPELINE_HOLD` | `drawn` en tarjetas AMD de 8,5 GiB o menos; `all` en el motor, en AMD más grandes y en otras tarjetas | `drawn`: el menú solo espera a los pipelines dibujados en arranques anteriores. Sin lista de arranques anteriores (menos de 200 entradas) espera a todos y lo avisa en el log. `all` deja solo la familia. |
 | `VICTORY_VRAM_SAVING` | activo | `0` apaga el ahorro de VRAM de las tarjetas AMD de 8 GiB o menos (ver abajo). |
 
 ## Ahorro de VRAM (solo AMD de 8 GiB o menos)

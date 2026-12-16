@@ -1,4 +1,4 @@
-# Launcher 1.8.0 · V2.5.0 <!-- PENDIENTE: sin publicar -->
+# Launcher 1.8.0 · V2.5.0
 
 [Descargar / Download](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.8.0/VIctory-Bogdy-Launcher.exe) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy)
 
