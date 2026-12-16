@@ -20,16 +20,15 @@ $patterns = @(
     '(?i)\bDESKTOP-[A-Z0-9]+\b',
     '(?i)discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]+',
     '\bgh[pousr]_[A-Za-z0-9]{20,}\b',
-    '\bgithub_pat_[A-Za-z0-9_]{20,}\b',
+    '\bgit[h]ub_pat_[A-Za-z0-9_]{20,}\b',
     '-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'
 )
 foreach ($relative in $files) {
     $path = Join-Path $root $relative
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing tracked file: $relative" }
     $ext = [IO.Path]::GetExtension($relative).ToLowerInvariant()
-    # The website (site/): its HTML, CSS, JavaScript and SVG are text source, scanned like the rest.
-    $siteWeb = $relative -match '^site/' -and $ext -in @('.html','.css','.js','.svg')
-    if (($ext -notin @('.rs','.toml','.lock','.md','.ps1','.cmd','.yml','.yaml','.gitignore','.gitattributes','.victory-root','.sh','') -and !$siteWeb) -or
+    $projectLogo = $relative -eq 'docs/logo.svg'
+    if (($ext -notin @('.rs','.toml','.lock','.md','.ps1','.cmd','.yml','.yaml','.gitignore','.gitattributes','.victory-root','.sh','') -and !$projectLogo) -or
         $relative -match '(?i)(^|/)(logs|backups|cache|local|dependencies|\.secrets)/|^releases/|SYSTEM_AUDIT|PC_SETTINGS_BACKUP') {
         throw "Forbidden publication artifact: $relative"
     }

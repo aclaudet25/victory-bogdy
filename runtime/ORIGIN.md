@@ -1,6 +1,6 @@
 # Imported runtime
 
-Source: https://github.com/DexNom/VIctory
+Source: DexNom/VIctory
 
 Commit: 4ad869278a348826516e9c3255ff3fd5a947c7c7
 

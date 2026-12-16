@@ -29,7 +29,7 @@ Measured median reductions: 9.45% for scans and 87.84% for updates. These are is
 
 ## Beta.6 shader correctness
 
-Microsoft's [DXIL CalculateLOD contract](https://github.com/microsoft/DirectXShaderCompiler/blob/main/docs/DXIL.rst#calculatelod) uses one spatial coordinate for Texture1DArray and two for Texture2DArray. Their array-layer coordinate is not an input to LOD calculation; unused coordinates must be undefined.
+Microsoft's DXIL CalculateLOD contract uses one spatial coordinate for Texture1DArray and two for Texture2DArray. Their array-layer coordinate is not an input to LOD calculation; unused coordinates must be undefined.
 
 The new synthetic pixel-shader regression lowers actual machine instructions, exports both clamped and unclamped LOD results and requires a native DXIL validator. It failed before the fix on 1DArray with `out of bound coord must be undef`. The minimal correction sets only the unused array coordinates to undefined. Afterward native validation passes for 1DArray, 2DArray, 1D, 2D and 3D. Credit NVIDIA `a30a2281ab3d2c6363ad5689358fa0d475213c2f`, ported there from VItoriaBr `18df163`.
 

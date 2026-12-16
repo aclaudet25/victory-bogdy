@@ -1,56 +1,63 @@
 # Verified test record
 
+## 2026-12-16 · GTAHub download verification
+
+The private Windows launcher 1.7.1 downloaded the four V2.4.0 assets and installed the engine in a fresh profile. The concatenated ZIP matched SHA-256 `b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840`. The installed executable matched SHA-256 `66268d7dfc09e19093f3befa908aad7b6cf305d33fcaf890a3e593bb47e63348`. Installation was checked separately from gameplay.
+
+## Historical test records
+
+
 ## 2026-12-03 — beta.19 application release
 
-Source validation, the library tests and 51 launcher-script cases pass. Release EXE `efadec7b…2693` (znver2) and `9718e516…` (generic) from signed `799bafc`, ZIPs `afbe5767…169a` and `57547ba6…c032` (digests verified on GitHub). The sessions were played with the test build of `5946f5b` (same runtime code), not with these executables. Details: [audit 023](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_023_BETA19_SOURCE.md).
+Source validation, the library tests and 51 launcher-script cases pass. Release EXE `efadec7b…2693` (znver2) and `9718e516…` (generic) from signed `799bafc`, ZIPs `afbe5767…169a` and `57547ba6…c032` (digests verified at publication). The sessions were played with the test build of `5946f5b` (same runtime code), not with these executables. Details: audit 023.
 
 ## 2026-12-03 — beta.18 application release
 
-Source validation, 715 graphics library tests and 51 launcher-script cases pass. Release EXE `7d2266c0…28a8` (znver2) and `d34c4a1b…` (generic) from signed `d64dcf7`, ZIPs `c5d22289…1a01` and `d157c208…855f` (digests verified on GitHub). The sessions were played with the test build of `73a55da` (same runtime code), not with these executables.
+Source validation, 715 graphics library tests and 51 launcher-script cases pass. Release EXE `7d2266c0…28a8` (znver2) and `d34c4a1b…` (generic) from signed `d64dcf7`, ZIPs `c5d22289…1a01` and `d157c208…855f` (digests verified at publication). The sessions were played with the test build of `73a55da` (same runtime code), not with these executables.
 
 ## 2026-12-02 — beta.17 application release
 
-Source validation and 51 launcher-script cases pass. Release EXE `0ecb8200…b9b0` from signed `d5dbc8c`, ZIP `9b23d30a…5a4e` (digests verified on GitHub). The sessions were played with the test build of `5996c0b` (same runtime code before `cargo fmt`), not with this executable: 18.8–19.9 base FPS at about 2,000–2,700 draws, 16.0–16.7 at 3,300–4,500, 0 errors. Details: [audit 021](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_021_BETA17_SOURCE.md).
+Source validation and 51 launcher-script cases pass. Release EXE `0ecb8200…b9b0` from signed `d5dbc8c`, ZIP `9b23d30a…5a4e` (digests verified at publication). The sessions were played with the test build of `5996c0b` (same runtime code before `cargo fmt`), not with this executable: 18.8–19.9 base FPS at about 2,000–2,700 draws, 16.0–16.7 at 3,300–4,500, 0 errors. Details: audit 021.
 
 ## 2026-12-01 — beta.16 application release
 
-Required source validation, 1,302 runtime library tests and 51 launcher-script cases pass. Release EXE `35185cf5…9417` from signed `4e1be9a` (byte-identical to the tested build), ZIP `2062763e…bc49` (digests verified on GitHub): play on the test PC (Series S + AMD FSR quality + FG x2, room 80 %, short sessions) cutscenes about 27.5 real FPS (peaks 28–29; beta.15 about 26), 19.7–21.6 in the world depending on the area, 0 errors, 0 device removals; `b16-normal` median 41.5 ms = 24.1 real FPS (beta.15 43.9 ms = 22.8), p95 70.9 ms (70.7), 17 frames over 100 ms (26), cutscenes about 27. Details: [audit 020](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_020_BETA16_SOURCE.md).
+Required source validation, 1,302 runtime library tests and 51 launcher-script cases pass. Release EXE `35185cf5…9417` from signed `4e1be9a` (byte-identical to the tested build), ZIP `2062763e…bc49` (digests verified at publication): play on the test PC (Series S + AMD FSR quality + FG x2, room 80 %, short sessions) cutscenes about 27.5 real FPS (peaks 28–29; beta.15 about 26), 19.7–21.6 in the world depending on the area, 0 errors, 0 device removals; `b16-normal` median 41.5 ms = 24.1 real FPS (beta.15 43.9 ms = 22.8), p95 70.9 ms (70.7), 17 frames over 100 ms (26), cutscenes about 27. Details: audit 020.
 
 ## 2026-12-01 — beta.15 application release and launcher 0.1.4
 
-Required source validation and 1,233 runtime library tests pass (`victory-gpu` 625, `victory-hle` 197, `victory-shader` 316, `victory-loader` 46, `victory-formats` 49); launcher script 42 cases. Release EXE `d79f66ed…d60d` from signed `9245be8`, ZIP `816649e3…8d89` (digests verified on GitHub): play on the test PC (Series S + AMD FSR quality + FG x2) cutscenes about 26 real FPS (25.2–27), 19–23 in the world, at most 1–2 frames over 100 ms per 5 s, 0 errors; `rt-lite` cutscenes about 20–21, 15–17 in the world, no black first start; `rt-lite-b14rt` about 20.2. Details: [audit 019](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_019_BETA15_SOURCE.md).
+Required source validation and 1,233 runtime library tests pass (`victory-gpu` 625, `victory-hle` 197, `victory-shader` 316, `victory-loader` 46, `victory-formats` 49); launcher script 42 cases. Release EXE `d79f66ed…d60d` from signed `9245be8`, ZIP `816649e3…8d89` (digests verified at publication): play on the test PC (Series S + AMD FSR quality + FG x2) cutscenes about 26 real FPS (25.2–27), 19–23 in the world, at most 1–2 frames over 100 ms per 5 s, 0 errors; `rt-lite` cutscenes about 20–21, 15–17 in the world, no black first start; `rt-lite-b14rt` about 20.2. Details: audit 019.
 
 ## 2026-11-30 — beta.14 application release
 
-Required source validation and 1,204 runtime library tests pass (`victory-gpu` 607, `victory-hle` 196, `victory-shader` 306, `victory-loader` 46, `victory-formats` 49); launcher script 42 cases. Release EXE `95da4b80…a2e2` from signed `c4dbea2`: exact probes pass; play on the test PC (Series S + AMD FSR quality + FG x2, about 3 minutes) 19.2 / 19.6 / 16.0 real FPS at 2k / 3k / 4k draws, median 18.8, submitting thread 34.5 ms, cutscenes about 25.6, 0 errors, 0 device removals; `rt-lite` (about 4.5 minutes) 19.0 / 15.9, cutscenes about 22, card memory 82.8 %, 0 errors. Asset digests verified on GitHub. Details: [audit 018](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_018_BETA14_SOURCE.md).
+Required source validation and 1,204 runtime library tests pass (`victory-gpu` 607, `victory-hle` 196, `victory-shader` 306, `victory-loader` 46, `victory-formats` 49); launcher script 42 cases. Release EXE `95da4b80…a2e2` from signed `c4dbea2`: exact probes pass; play on the test PC (Series S + AMD FSR quality + FG x2, about 3 minutes) 19.2 / 19.6 / 16.0 real FPS at 2k / 3k / 4k draws, median 18.8, submitting thread 34.5 ms, cutscenes about 25.6, 0 errors, 0 device removals; `rt-lite` (about 4.5 minutes) 19.0 / 15.9, cutscenes about 22, card memory 82.8 %, 0 errors. Asset digests verified at publication. Details: audit 018.
 
 ## 2026-11-30 — beta.13 application release and launcher 0.1.3
 
-Required source validation and 1,172 runtime library tests pass (`victory-gpu` 583, `victory-hle` 196, `victory-shader` 306, `victory-loader` 46, `victory-formats` 41); launcher script 42 cases; launcher app 7 tests. Release EXE `23f52328…f4de` from signed `34399c7`: exact probes pass; play on the test PC (Series S + AMD FSR quality + FG x2, about 5 minutes) 17.3 / 17.4 / 16.6 / 15.0 real FPS at 2k / 3k / 4k / 5k draws, submitting thread 36.9 ms, 0 errors, 0 device removals, no flicker in cutscenes; `rt-lite` (about 6 minutes) 15.8 at 3k draws, card memory 84.5 %, 0 errors. Asset digests verified on GitHub. Details: [audit 017](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_017_BETA13_SOURCE.md).
+Required source validation and 1,172 runtime library tests pass (`victory-gpu` 583, `victory-hle` 196, `victory-shader` 306, `victory-loader` 46, `victory-formats` 41); launcher script 42 cases; launcher app 7 tests. Release EXE `23f52328…f4de` from signed `34399c7`: exact probes pass; play on the test PC (Series S + AMD FSR quality + FG x2, about 5 minutes) 17.3 / 17.4 / 16.6 / 15.0 real FPS at 2k / 3k / 4k / 5k draws, submitting thread 36.9 ms, 0 errors, 0 device removals, no flicker in cutscenes; `rt-lite` (about 6 minutes) 15.8 at 3k draws, card memory 84.5 %, 0 errors. Asset digests verified at publication. Details: audit 017.
 
 ## 2026-11-29 — beta.12 application release and launcher 0.1.2
 
-Required source validation and 1,097 runtime library tests pass (`victory-gpu` 558, `victory-hle` 196, `victory-shader` 302, `victory-formats` 41); launcher script 42 cases; launcher 6 tests. Signed PR #34 passed CI and was merged; the release and the launcher are built from signed `c911af0` and their assets were verified against server digests. Gameplay sessions on the test PC with the tested build: normal, rt-lite and rt, 0 errors. Details: [audit 016](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_016_BETA12_SOURCE.md).
+Required source validation and 1,097 runtime library tests pass (`victory-gpu` 558, `victory-hle` 196, `victory-shader` 302, `victory-formats` 41); launcher script 42 cases; launcher 6 tests. Signed PR #34 passed CI and was merged; the release and the launcher are built from signed `c911af0` and their assets were verified against server digests. Gameplay sessions on the test PC with the tested build: normal, rt-lite and rt, 0 errors. Details: audit 016.
 
 ## 2026-11-29 — beta.11 application release
 
-Required source validation and 1,034 library tests pass (`victory-gpu` 510, `victory-hle` 191, `victory-shader` 294, `victory-formats` 39); launcher 31 cases; independent review: no blocking bug. Signed PR #31 passed CI and was merged; the release is built from signed `4dd0c9f` and its assets were verified against server digests. Confirmation session with that executable: 18.5 / 16.6 base FPS at 3–4k / 4–5k draws, 0 errors. Details: [audit 015](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_015_BETA11_SOURCE.md).
+Required source validation and 1,034 library tests pass (`victory-gpu` 510, `victory-hle` 191, `victory-shader` 294, `victory-formats` 39); launcher 31 cases; independent review: no blocking bug. Signed PR #31 passed CI and was merged; the release is built from signed `4dd0c9f` and its assets were verified against server digests. Confirmation session with that executable: 18.5 / 16.6 base FPS at 3–4k / 4–5k draws, 0 errors. Details: audit 015.
 
 ## 2026-11-29 — beta.10 application release
 
-Required source validation, 489 `victory-gpu` and 190 `victory-hle` library tests and 31 launcher cases pass; independent review of every ported change found no correctness bug. Signed PR #29 passed CI and was merged; the release is built from signed `508e461` and its assets were verified against server digests. Same-place sessions and the release confirmation: [audit 014](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_014_BETA10_SOURCE.md).
+Required source validation, 489 `victory-gpu` and 190 `victory-hle` library tests and 31 launcher cases pass; independent review of every ported change found no correctness bug. Signed PR #29 passed CI and was merged; the release is built from signed `508e461` and its assets were verified against server digests. Same-place sessions and the release confirmation: audit 014.
 
 ## 2026-11-29 — beta.9 application release
 
-Required source validation and 466 `victory-gpu` library tests pass on the release tree; launcher 30 cases. Exact-executable probes and used-pipeline preparation pass. Signed PRs #25 and #26 passed CI and were merged; the release is built from signed `d80255b` (executable `91ad1e85…c338`, runtime identical to the played `128fa5b`); release assets verified against server digests. Launcher 0.1.0 (PR #27): 2 tests; installs and starts releases on the test PC. Confirmation session: submitting thread 37.1 ms median, 17.8 / 17.0 base FPS at 3,000–3,999 / 4,000–4,999 draws, 0 errors, 0 device removals. Details: [audit 013](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_013_BETA9_SOURCE.md).
+Required source validation and 466 `victory-gpu` library tests pass on the release tree; launcher 30 cases. Exact-executable probes and used-pipeline preparation pass. Signed PRs #25 and #26 passed CI and were merged; the release is built from signed `d80255b` (executable `91ad1e85…c338`, runtime identical to the played `128fa5b`); release assets verified against server digests. Launcher 0.1.0 (PR #27): 2 tests; installs and starts releases on the test PC. Confirmation session: submitting thread 37.1 ms median, 17.8 / 17.0 base FPS at 3,000–3,999 / 4,000–4,999 draws, 0 errors, 0 device removals. Details: audit 013.
 
 ## 2026-11-29 — beta.8.1 application release
 
-Source validation on the exact release tree passes; the `victory-gpu` library built with release + fat LTO passes 460 tests. Clean optimized znver2 build; exact-executable probes: game file unchanged, no offline Discord activity, embedded VI icon and exact caption verified; preparation of all 3,289 used pipelines with 0 failures. Signed PRs #21, #22 and #23 passed CI and were merged; release assets verified against server digests. Gameplay (one session, 1080p→1440p, 16x): 0 errors, 0 device removals, 0 null raw twins, F1 save-and-restart verified, base FPS medians 16.3 at 4,000–4,999 draws and 10.8 at 7,000–7,999. Details: [audit 012](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_012_BETA8_SOURCE.md).
+Source validation on the exact release tree passes; the `victory-gpu` library built with release + fat LTO passes 460 tests. Clean optimized znver2 build; exact-executable probes: game file unchanged, no offline Discord activity, embedded VI icon and exact caption verified; preparation of all 3,289 used pipelines with 0 failures. Signed PRs #21, #22 and #23 passed CI and were merged; release assets verified against server digests. Gameplay (one session, 1080p→1440p, 16x): 0 errors, 0 device removals, 0 null raw twins, F1 save-and-restart verified, base FPS medians 16.3 at 4,000–4,999 draws and 10.8 at 7,000–7,999. Details: audit 012.
 
 ## 2026-11-28 — beta.7 application release
 
-Source validation on the exact release tree: 113 selected Rust cases, 14 launcher cases and the isolated Discord suite. Native shader suite on an RX 9060 XT: 293 passed, 0 failed. Clean optimized znver2 build; exact-executable help, FSR provider (4.1.2; generation 3.1.6/3.1.7), inspection and no-execute binding (0 unresolved imports) passed; game file unchanged; no offline Discord activity; embedded VI icon and exact caption verified. Preparation: 25,782 shaders (203 unsupported), all 2,740 used pipelines with 0 failures. Signed PRs #18 and #19 passed CI and were merged; release assets verified against server digests. Gameplay observations: [audit 011](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/GAMEPLAY_AUDIT_011.md).
+Source validation on the exact release tree: 113 selected Rust cases, 14 launcher cases and the isolated Discord suite. Native shader suite on an RX 9060 XT: 293 passed, 0 failed. Clean optimized znver2 build; exact-executable help, FSR provider (4.1.2; generation 3.1.6/3.1.7), inspection and no-execute binding (0 unresolved imports) passed; game file unchanged; no offline Discord activity; embedded VI icon and exact caption verified. Preparation: 25,782 shaders (203 unsupported), all 2,740 used pipelines with 0 failures. Signed PRs #18 and #19 passed CI and were merged; release assets verified against server digests. Gameplay observations: audit 011.
 
 ## 2026-11-28 — beta.6 application landing
 
@@ -88,9 +95,9 @@ README update records actual beta.3 results from experiment/amd-preload/f2b591d;
 
 ## 2026-11-28 — initial performance foundation
 
-Source implementation commit: `9303966`. Independently validated source/documentation checkpoint: [`1178024`](https://github.com/ByBogdy/victory-bogdy/commit/1178024277ce31ed48f3fbc5f245e00b1b9969f6).
+Source implementation commit: `9303966`. Independently validated source/documentation checkpoint: `1178024`.
 
-Local environment: Windows x64 with the pinned Rust 1.98.1 MSVC toolchain. CI: GitHub-hosted `windows-2025`, same pinned Rust. No game data or GPU workload is used by these tests.
+Local environment: Windows x64 with the pinned Rust 1.98.1 MSVC toolchain. CI: historical runner `windows-2025`, same pinned Rust. No game data or GPU workload is used by these tests.
 
 | Check | Observed result |
 | --- | --- |
@@ -99,7 +106,7 @@ Local environment: Windows x64 with the pinned Rust 1.98.1 MSVC toolchain. CI: G
 | `cargo clippy --workspace --locked -- -D warnings` | Passed |
 | PowerShell parsing and publication hygiene | Passed |
 | Automatic source push after commit | Verified by matching local and remote commit |
-| Independent CI validation | Passed: [run 46088958891](https://github.com/ByBogdy/victory-bogdy/actions/runs/46088958891) |
+| Independent CI validation | Passed: run 46088958891 |
 | Bilingual Discord workflow | Both Spanish and English notification requests completed successfully in the same run |
 
 The five unit tests cover duration-based FPS calculation, invalid frame data, CPU-bottleneck behavior, bounded GPU-driven scale control/hysteresis and rejection of incomparable or regressing benchmark candidates.

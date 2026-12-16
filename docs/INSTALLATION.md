@@ -1,93 +1,27 @@
-# Installation and updates
+# Install V2.4.0 from GTAHub
 
-## Current package
+[Español](INSTALLATION.es.md) · [Requirements](QUICK_START.en.md)
 
-The repository includes the policy library and an experimental Windows runtime. The application compiles and loader inspection/binding have passed; gameplay is not verified. Download published packages from [Releases](https://github.com/ByBogdy/victory-bogdy/releases), and follow the [runtime build/installation guide](BUILD_GUIDE.md). No game installer or game content is supplied. No game files are required for compilation or unit tests.
-
-## Prerequisites for Windows x64
-
-| Tool | Official source and requirement |
-| --- | --- |
-| Git | <https://git-scm.com/downloads/win> |
-| Rust | <https://rust-lang.org/tools/install/>; pinned toolchain **1.98.1** |
-| MSVC and Windows SDK | <https://visualstudio.microsoft.com/visual-cpp-build-tools/>; desktop C++/x64 components |
-| PowerShell 7 | <https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows> |
-
-An AMD GPU is not required for the current policy tests: they issue no graphics commands. GitHub CLI is optional, for maintainers who publish source.
-
-## Clone, test and build
-
-Run in a folder you own:
+Download the four numbered ZIP parts from [GTAHub](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) to an empty folder. Open PowerShell 7 in that folder. Paste this block to join the parts in order and verify the complete ZIP. It will refuse to overwrite an existing ZIP.
 
 ```powershell
-git clone https://github.com/ByBogdy/victory-bogdy.git
-Set-Location -LiteralPath ./victory-bogdy
-rustup toolchain install 1.98.1 --profile minimal --component rustfmt --component clippy
-rustc --version
-cargo test --workspace --locked
-cargo build --workspace --release --locked
+$zip = 'victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip'
+$parts = 1..4 | ForEach-Object { Get-Item -LiteralPath ('{0}.{1:000}' -f $zip, $_) -ErrorAction Stop }
+$target = Join-Path $PWD.Path $zip
+$output = [IO.File]::Open($target, 'CreateNew', 'Write')
+try {
+    foreach ($part in $parts) {
+        $inputFile = $part.OpenRead()
+        try { $inputFile.CopyTo($output) } finally { $inputFile.Dispose() }
+    }
+} finally { $output.Dispose() }
+$hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+if ($hash -ne 'b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840') {
+    throw 'SHA-256 ERROR'
+}
+Write-Output 'SHA-256 OK'
 ```
 
-The toolchain file selects Rust in this directory. `Cargo.lock` fixes package resolution; the current library has no external Rust-package dependencies. Release output is under `target/release/` and is a library rather than a playable application. The present suite has **five unit tests** with synthetic inputs. [Verified evidence](TEST_RESULTS.md).
+Proceed only after **SHA-256 OK**. On error, check all four file names, move the incomplete ZIP aside and retry with fresh copies. The expected ZIP size is 158,760,692 bytes.
 
-Full validation on a clean committed checkout:
-
-```powershell
-pwsh -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/VALIDATE_SOURCE.ps1
-```
-
-`RemoteSigned` is scoped to that PowerShell process; no global execution-policy change is needed. For reviewed uncommitted development work, add `-AllowDirty`. The publisher requires a clean commit.
-
-## Update an existing clone
-
-```powershell
-git status --short
-git pull --ff-only
-cargo test --workspace --locked
-cargo build --workspace --release --locked
-```
-
-Keep local work before pulling. If Git refuses an update, inspect the difference; do not reset or delete local files. The current version does not alter Windows, game files, saved games or shader caches.
-
-## Automatic publication — maintainers
-
-Publishing needs write access to the destination. Install [official GitHub CLI](https://cli.github.com/), then:
-
-```powershell
-gh auth login --hostname github.com --git-protocol https --web --scopes workflow
-gh auth setup-git --hostname github.com
-pwsh -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/ENABLE_AUTO_UPDATES.ps1
-```
-
-The repository-local post-commit hook runs format, tests, lint, PowerShell parsing and publication guards, then pushes the current branch to its configured GitHub origin. The destination must be named `victory-bogdy`. A failed validation or push keeps the commit locally. GitHub Actions independently checks every push.
-
-Manual retry after fixing a failure:
-
-```powershell
-pwsh -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/PUBLISH_UPDATE.ps1
-```
-
-Disable the hook for this clone:
-
-```powershell
-pwsh -NoProfile -ExecutionPolicy RemoteSigned -File ./scripts/ENABLE_AUTO_UPDATES.ps1 -Disable
-```
-
-Only this clone's Git configuration changes. No Windows service, scheduled task, startup item or automatic binary installer is created. Reference runtimes are not automatically imported. Source validation does not establish gameplay stability or a performance improvement.
-
-Optional Discord notifications use the Actions secret `BOGDY_DISCORD_WEBHOOK`; never commit its value. Successful validation of `main` triggers separate Spanish and English messages. Community: <https://discord.gg/Q2qbVBvW9c>.
-
-## Troubleshooting
-
-| Symptom | Action |
-| --- | --- |
-| Missing `git`, `rustup` or `cargo` | Complete the official installation and open a new terminal. |
-| Missing `link.exe` or SDK libraries | Install/repair Microsoft C++ x64 components and Windows SDK. |
-| Format check fails | Run `cargo fmt --all`, review and validate again. |
-| Script execution blocked | Use the process-scoped invocation above; preserve Windows security settings. |
-| Publisher reports dirty source | Review and commit intended source files; exclude private artifacts. |
-| Workflow upload rejected | Refresh the CLI connection's `workflow` scope. |
-| Push or CI fails | Inspect and fix the failure; the local commit is retained. |
-| Only a library appears after the workspace build | Use `scripts/BUILD_AMD.ps1` for the separate runtime workspace; consult BUILD_GUIDE.md. Gameplay is still unverified. |
-
-Use the issue template with sanitized text and the commit. Do not attach game files, raw system audits, credentials or personal paths.
+Extract the resulting ZIP into a new folder you can write to. Keep `LICENSE`, `NOTICE.md` and `licenses` with the program. Follow [the first launch steps](QUICK_START.en.md).

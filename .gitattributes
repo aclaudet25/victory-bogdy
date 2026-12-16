@@ -4,5 +4,4 @@
 *.md text eol=lf
 *.ps1 text eol=lf
 *.yml text eol=lf
-site/** text eol=lf
-.githooks/* text eol=lf
+docs/logo.svg text eol=lf

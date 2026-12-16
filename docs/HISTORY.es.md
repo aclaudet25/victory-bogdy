@@ -20,7 +20,7 @@ Qué trajo cada beta anterior y qué se observó en el equipo de pruebas. No son
 - **Ray tracing (opcional):** la misma opción del launcher; modos opcionales `rt-lite-b15` y `rt-lite-b14rt` para comparar.
 - Si en tu PC va peor, `-Experiment fsr-3` (presentación de la beta.14) o `-Experiment pipe-wait` (esperas de la beta.14) vuelven al modo de la beta.14 (cuéntanoslo).
 
-**Observado (PC de pruebas, Series S + AMD FSR calidad + generación x2, FPS reales, EXE de la release):** escenas unos 26 (25,2–27; beta.14: 24–26), 19–23 en el mundo, como mucho 1–2 fotogramas de más de 100 ms cada 5 s, 0 errores; con `rt-lite` escenas unos 20–21, 15–17 en el mundo, sin negro en el primer arranque (`rt-lite-b14rt` igual, unos 20,2). Detalles: [notas de la release](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.15) · [auditoría 019](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_019_BETA15_SOURCE.md).
+**Observado (PC de pruebas, Series S + AMD FSR calidad + generación x2, FPS reales, EXE de la release):** escenas unos 26 (25,2–27; beta.14: 24–26), 19–23 en el mundo, como mucho 1–2 fotogramas de más de 100 ms cada 5 s, 0 errores; con `rt-lite` escenas unos 20–21, 15–17 en el mundo, sin negro en el primer arranque (`rt-lite-b14rt` igual, unos 20,2). Detalles: notas de la release · auditoría 019.
 
 ## Beta.14 (más antigua)
 
@@ -29,7 +29,7 @@ Qué trajo cada beta anterior y qué se observó en el equipo de pruebas. No son
 - **Ray tracing (opcional):** también mejor, con texturas a tiempo.
 - Si en tu PC va peor, `-Experiment b14-cpu-off` vuelve al modo de CPU de la beta.13 (cuéntanoslo).
 
-**Observado (PC de pruebas, Series S + AMD FSR calidad + generación x2, FPS reales, EXE de la release):** 19,2 con 2.000–3.000 objetos y 19,6 con 3.000–4.000 (beta.13: 17,3 / 17,4), mediana 18,8 (16,5), hilo de envío 34,5 ms (36,9), escenas unos 25–26, 0 errores; con `rt-lite` 19,0 / 15,9, escenas unos 22. Detalles: [notas de la release](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.14) · [auditoría 018](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_018_BETA14_SOURCE.md).
+**Observado (PC de pruebas, Series S + AMD FSR calidad + generación x2, FPS reales, EXE de la release):** 19,2 con 2.000–3.000 objetos y 19,6 con 3.000–4.000 (beta.13: 17,3 / 17,4), mediana 18,8 (16,5), hilo de envío 34,5 ms (36,9), escenas unos 25–26, 0 errores; con `rt-lite` 19,0 / 15,9, escenas unos 22. Detalles: notas de la release · auditoría 018.
 
 ## Beta.9 (anterior)
 
@@ -38,7 +38,7 @@ Qué trajo cada beta anterior y qué se observó en el equipo de pruebas. No son
 - **Menos atascos entre hilos:** la cola de objetos retirados se reparte por hilo.
 - **Pruebas comparativas:** `PLAY_AMD.ps1 -Experiment` arranca la misma versión con un conjunto de ajustes con nombre, para comparar en igualdad.
 
-**Observado (Zen 2 de 6 núcleos + RX 9060 XT, 1080p→1440p, 16x):** unos 17-18 FPS reales con 3.000-5.000 objetos por imagen, 0 errores y sin parpadeo en el bosque. Detalles: [notas de la release](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.9) · [auditoría 013](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_013_BETA9_SOURCE.md).
+**Observado (Zen 2 de 6 núcleos + RX 9060 XT, 1080p→1440p, 16x):** unos 17-18 FPS reales con 3.000-5.000 objetos por imagen, 0 errores y sin parpadeo en el bosque. Detalles: notas de la release · auditoría 013.
 
 ## Beta.8.1 (anterior)
 
@@ -48,7 +48,7 @@ Qué trajo cada beta anterior y qué se observó en el equipo de pruebas. No son
 - **Filtrado de texturas 16x opcional** donde el juego ya filtra anisotrópico (usa 2x–8x): suelo lejano más nítido, solo gasta gráfica. Apagado por defecto.
 - **CPU:** comparaciones de 32 bytes al refrescar la memoria del juego, menos bloqueos y esperas en el hilo de envío y compilación optimizada del programa entero (LTO). La vegetación con transparencia no se ve gris mientras carga su textura.
 
-**Observado (una sesión, Zen 2 de 6 núcleos + RX 9060 XT, 1080p→1440p, 16x):** sin parpadeo en el bosque; guardar y reiniciar del F1 funciona; unos 16 FPS reales con 3.000–5.000 objetos por imagen y 11–13 en lo más cargado. El límite sigue siendo un hilo de la CPU. Detalles: [notas de la release](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.8.1) · [auditoría 012](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_012_BETA8_SOURCE.md).
+**Observado (una sesión, Zen 2 de 6 núcleos + RX 9060 XT, 1080p→1440p, 16x):** sin parpadeo en el bosque; guardar y reiniciar del F1 funciona; unos 16 FPS reales con 3.000–5.000 objetos por imagen y 11–13 en lo más cargado. El límite sigue siendo un hilo de la CPU. Detalles: notas de la release · auditoría 012.
 
 ## Historial medido
 

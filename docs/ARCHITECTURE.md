@@ -16,7 +16,7 @@ The promotion policy requires at least three trials per version and 60-second sc
 
 ## Development flow
 
-Reviewed source → local commit → format/tests/lint/publication checks → GitHub push → independent Actions validation → separate Spanish/English Discord notifications.
+Review and test locally, verify the destination on GTAHub and publish the checked commit. Record the results in English and Spanish.
 
 Automatic publication uses a repository-local Git hook. Private system diagnostics live outside this public source checkout. A failed publication retains the local commit. No process continuously installs releases on the user's computer.
 

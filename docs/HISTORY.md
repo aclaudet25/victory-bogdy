@@ -20,7 +20,7 @@ What each earlier beta brought and what was observed on the test PC. Not control
 - **Ray tracing (optional):** same launcher switch; extra opt-in sets `rt-lite-b15` and `rt-lite-b14rt` for comparison.
 - If it runs worse on your PC, `-Experiment fsr-3` (beta.14 presentation) or `-Experiment pipe-wait` (beta.14 waits) returns to beta.14's behaviour (please report it).
 
-**Observed (test PC, Series S + AMD FSR quality + frame generation x2, real FPS, release EXE):** cutscenes about 26 (25.2–27; beta.14: 24–26), 19–23 in the world, at most 1–2 frames over 100 ms per 5 s, 0 errors; with `rt-lite` cutscenes about 20–21, 15–17 in the world, no black first start (`rt-lite-b14rt` the same, about 20.2). Details: [release notes](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.15) · [audit 019](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_019_BETA15_SOURCE.md).
+**Observed (test PC, Series S + AMD FSR quality + frame generation x2, real FPS, release EXE):** cutscenes about 26 (25.2–27; beta.14: 24–26), 19–23 in the world, at most 1–2 frames over 100 ms per 5 s, 0 errors; with `rt-lite` cutscenes about 20–21, 15–17 in the world, no black first start (`rt-lite-b14rt` the same, about 20.2). Details: release notes · audit 019.
 
 ## Beta.14 (earlier)
 
@@ -29,7 +29,7 @@ What each earlier beta brought and what was observed on the test PC. Not control
 - **Ray tracing (optional):** better too, with textures in time.
 - If it runs worse on your PC, `-Experiment b14-cpu-off` returns to beta.13's CPU path (please report it).
 
-**Observed (test PC, Series S + AMD FSR quality + frame generation x2, real FPS, release EXE):** 19.2 at 2,000–3,000 draws and 19.6 at 3,000–4,000 (beta.13: 17.3 / 17.4), median 18.8 (16.5), submitting thread 34.5 ms (36.9), cutscenes about 25–26, 0 errors; with `rt-lite` 19.0 / 15.9, cutscenes about 22. Details: [release notes](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.14) · [audit 018](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_018_BETA14_SOURCE.md).
+**Observed (test PC, Series S + AMD FSR quality + frame generation x2, real FPS, release EXE):** 19.2 at 2,000–3,000 draws and 19.6 at 3,000–4,000 (beta.13: 17.3 / 17.4), median 18.8 (16.5), submitting thread 34.5 ms (36.9), cutscenes about 25–26, 0 errors; with `rt-lite` 19.0 / 15.9, cutscenes about 22. Details: release notes · audit 018.
 
 ## Beta.9 (previous)
 
@@ -38,7 +38,7 @@ What each earlier beta brought and what was observed on the test PC. Not control
 - **Less lock contention:** the queue of retired objects is split by thread.
 - **Comparison runs:** `PLAY_AMD.ps1 -Experiment` starts the same build with a named set of switches, for fair A/B tests.
 
-**Observed (6-core Zen 2 + RX 9060 XT, 1080p→1440p, 16x):** about 17–18 base FPS at 3,000–5,000 draws per frame, 0 errors, no forest flicker. Details: [release notes](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.9) · [audit 013](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_013_BETA9_SOURCE.md).
+**Observed (6-core Zen 2 + RX 9060 XT, 1080p→1440p, 16x):** about 17–18 base FPS at 3,000–5,000 draws per frame, 0 errors, no forest flicker. Details: release notes · audit 013.
 
 ## Beta.8.1 (previous)
 
@@ -48,7 +48,7 @@ What each earlier beta brought and what was observed on the test PC. Not control
 - **Optional 16x texture filtering** where the game already filters anisotropically (it uses 2x–8x): sharper ground at a distance, GPU cost only. Off by default.
 - **CPU:** 32-byte compares when refreshing title memory, fewer locks and waits on the submitting path, and a whole-program optimized (LTO) build. Leaves alpha-tested foliage clear while its texture loads.
 
-**Observed (one session, 6-core Zen 2 + RX 9060 XT, 1080p→1440p, 16x):** no forest flicker; F1 save-and-restart works; about 16 base FPS at 3,000–5,000 draws per frame, 11–13 in the heaviest places. The limit is still one CPU thread. Details: [release notes](https://github.com/ByBogdy/victory-bogdy/releases/tag/v0.2.0-beta.8.1) · [audit 012](https://github.com/ByBogdy/victory-bogdy/blob/experiment/amd-preload/docs/reports/AUDIT_012_BETA8_SOURCE.md).
+**Observed (one session, 6-core Zen 2 + RX 9060 XT, 1080p→1440p, 16x):** no forest flicker; F1 save-and-restart works; about 16 base FPS at 3,000–5,000 draws per frame, 11–13 in the heaviest places. The limit is still one CPU thread. Details: release notes · audit 012.
 
 ## Measured history
 

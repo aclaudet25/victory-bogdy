@@ -12,6 +12,6 @@ These instructions preserve the maintainer's requirements across sessions.
 8. Preserve licenses, notices and pinned provenance of reused code. Review components before integrating or executing them. Do not distribute proprietary material or implement access-protection bypasses.
 9. BIOS, voltages, clocks, drivers, global Windows settings and security protections require specific authorization before changes, with backups and a reversal method.
 10. Maintain concise, verified continuation state in the existing project status documents. Do not copy transcripts or secrets into memory. End a session with the actual checkpoint and next concrete action.
-11. Publish each actual application build to GitHub Releases with its source commit, version, SHA-256, dependencies, test results and known issues. Mark unverified gameplay builds as prereleases. Never present a unit-test executable or library build as the playable application. Keep binaries out of source Git history.
+11. Publish each actual application build to GTAHub Releases with its source commit, version, SHA-256, dependencies, test results and known issues. Mark unverified gameplay builds as prereleases. Never present a unit-test executable or library build as the playable application. Keep binaries out of source Git history.
 
 The maintainer environment can require RTK for interactive commands. CI and public end-user scripts must not require RTK.

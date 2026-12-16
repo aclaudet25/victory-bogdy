@@ -12,9 +12,9 @@ These public source repositories were cloned for review on 2026-11-28:
 
 | Repository | Reviewed checkout commit | License declared by that checkout | Integration state |
 | --- | --- | --- | --- |
-| [DexNom/VIctory](https://github.com/DexNom/VIctory) | `4ad869278a348826516e9c3255ff3fd5a947c7c7` | GPL-3.0-or-later | Source imported under `runtime/`; no binary tables imported |
-| [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) | `64d4931b3dd90305134512b805fc98f04119fb6e` | GPL-3.0-or-later | Runtime not yet imported |
-| [stellarr-studio/kelvaroq](https://github.com/stellarr-studio/kelvaroq) | `92606ea7f5da5bab74e4eee7f3045b060c7020a8` | GPL-3.0-or-later | Runtime not yet imported |
+| DexNom/VIctory | `4ad869278a348826516e9c3255ff3fd5a947c7c7` | GPL-3.0-or-later | Source imported under `runtime/`; no binary tables imported |
+| trustno1-coder/VIctory-NVIDIA | `64d4931b3dd90305134512b805fc98f04119fb6e` | GPL-3.0-or-later | Runtime not yet imported |
+| stellarr-studio/kelvaroq | `92606ea7f5da5bab74e4eee7f3045b060c7020a8` | GPL-3.0-or-later | Runtime not yet imported |
 
 Credits belong to these projects and their upstream authors for the referenced compatibility, graphics and research work. VIctory Bogdy is independently maintained and does not imply their endorsement.
 
@@ -34,11 +34,11 @@ Official technical sources consulted include [AMD GPUOpen](https://gpuopen.com/)
 
 ## V2.2 base and credits
 
-V2.2 is a new engine base: VODKA v0.7.0 (skuza-oss/vodka, GPL-3.0) with work from vodka-rdna, larp (LarpCity), larp-amd, Project ReVIve and others, modified by VIctory Bogdy. The engine source is on the [`engine/v1`](https://github.com/ByBogdy/victory-bogdy/tree/engine/v1) branch; its `NOTICE.md` names every upstream, author, commit and licence, including each V2.2 port.
+V2.2 is a new engine base: VODKA v0.7.0 (skuza-oss/vodka, GPL-3.0) with work from vodka-rdna, larp (LarpCity), larp-amd, Project ReVIve and others, modified by VIctory Bogdy. The engine source was maintained on the historical `engine/v1` branch; its `NOTICE.md` names every upstream, author, commit and licence, including each V2.2 port.
 
 ## V2.1 ports and credits
 
-The engine source of V2.1 is on the [`engine/v1`](https://github.com/ByBogdy/victory-bogdy/tree/engine/v1) branch; its `docs/PROVENANCE.md` has one line per ported change (upstream, commit, switch) and its `NOTICE.md` lists the files shipped in the ZIP with their licences. Every port keeps its upstream authorship and licence (GPL-3.0 unless stated).
+The engine source of V2.1 was maintained on the historical `engine/v1` branch; its `docs/PROVENANCE.md` has one line per ported change (upstream, commit, switch) and its `NOTICE.md` lists the files shipped in the ZIP with their licences. Every port keeps its upstream authorship and licence (GPL-3.0 unless stated).
 
 | Upstream | What V2.1 took |
 | --- | --- |
@@ -54,3 +54,7 @@ Files shipped beside the executable, each unmodified from its maker: AMD Fidelit
 ## V2.3
 
 Changes ported into the V2.3 engine are credited, with their authors, in the `NOTICE.md` shipped with the engine source and the release.
+
+## V2.4.0
+
+[Engine source](https://git.gtahub.st/ByBogdy/victory-bogdy/src/tag/v2.4.0) · [NOTICE and upstream credits](https://git.gtahub.st/ByBogdy/victory-bogdy/src/tag/v2.4.0/NOTICE.md)

@@ -31,7 +31,7 @@ V2.3 has an AMD Radeon path, tested in gameplay, and an experimental NVIDIA GeFo
 | The game does not take control yet and shows a loading card with a count | The game waits until the listed pipelines are made. | Wait. |
 | Stutters when new effects appear (explosions, new places) | A pipeline seen for the first time still has to be made. | Every listed pipeline is prepared before the game takes input; let the count finish and report the log if stutters stay. |
 | Ray tracing cannot be changed in F10 | The launcher passes its own choice, which wins. | Change ray tracing in the launcher. |
-| Far-distance blur, mostly trees (reported on V2.1) | A fix for distant detail is not confirmed. | [Known-issue thread](https://github.com/ByBogdy/victory-bogdy/issues/160). Tell us what you see on V2.3. |
+| Far-distance blur, mostly trees (reported on V2.1) | A fix for distant detail is not confirmed. | [Known-issue thread](https://git.gtahub.st/ByBogdy/victory-bogdy/issues). Tell us what you see on V2.3. |
 | Textures or roads appear late | Fixed in V2.3 on AMD (more decompression threads). | Update to V2.3. |
 | HUD or text looks doubled with FSR frame generation | Fixed in V2.3. | Update to V2.3. |
 | Moving objects look double, or frame generation feels uneven | Frame generation with a low real frame rate. | Turn frame generation off in the F10 menu (or in the launcher). |
@@ -55,4 +55,4 @@ The logs of each start are in `%LOCALAPPDATA%\VIctoryBogdy\amd-preload-v1\logs`.
 
 ## Still failing?
 
-[Open an issue](https://github.com/ByBogdy/victory-bogdy/issues) with the version, CPU, GPU, driver version, picture mode and the exact error text. Add the last lines of the newest log, with your user name removed from any path. Never post saves, game files or full personal paths.
+[Open an issue](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) with the version, CPU, GPU, driver version, picture mode and the exact error text. Add the last lines of the newest log, with your user name removed from any path. Never post saves, game files or full personal paths.

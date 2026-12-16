@@ -1,13 +1,11 @@
-# Validated updates
+# VIctory Bogdy updates
 
-Local development, GitHub source updates and stable releases are separate states.
+[GTAHub repository](https://git.gtahub.st/ByBogdy/victory-bogdy) · [V2.4.0 downloads](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) · [Issues](https://git.gtahub.st/ByBogdy/victory-bogdy/issues)
 
-1. Commit a focused implementation with its tests and public changelog.
-2. Run `scripts/VALIDATE_SOURCE.ps1`. It rejects missing license material, untracked source, forbidden artifacts, credentials and personal machine paths.
-3. `scripts/PUBLISH_UPDATE.ps1` validates the clean commit and pushes only the current branch to its configured GitHub repository. It does not create a commit, force-push, tag, install anything or change Windows.
-4. GitHub Actions reruns tests on each push. A failed check is not a verified version.
-5. Stable-performance promotion needs repeated gameplay captures with the same scene, settings, duration, cache state and measurement method, linked to exact commits. Generated frames must be recorded separately. The `bogdy-performance` gate requires three or more comparable trials, at least 5% median real-FPS improvement and no more than 2% regression in median 1% lows. This is a screening rule, not proof of universal stability or 30 FPS in every scene.
+## Español
 
-The automated gate never changes the installed version or overwrites saved games. Source validation alone cannot establish that a game works. No unattended scheduled publisher is installed; publication runs during development or when the user invokes the script.
+GTAHub es el único canal oficial. El motor disponible es **V2.4.0**. [Instala las cuatro partes](INSTALLATION.es.md) en una carpeta nueva y conserva la instalación anterior hasta comprobar el arranque. El launcher **1.7.1** sigue en pruebas privadas y ya se ha comprobado la descarga de las cuatro partes.
 
-Discord updates are two separate messages (Spanish and English). Only explicitly prepared public text may be sent. Raw logs, audit exports, paths, hardware identifiers, game content and webhook credentials are excluded.
+## English
+
+GTAHub is the sole official channel. The available engine is **V2.4.0**. [Install all four parts](INSTALLATION.md) in a new folder and keep the previous installation until you verify startup. Launcher **1.7.1** is in private testing. The four-part download has been verified.

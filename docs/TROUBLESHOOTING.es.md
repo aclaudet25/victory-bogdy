@@ -31,7 +31,7 @@ La V2.3 tiene una ruta AMD Radeon, probada en partida, y una ruta NVIDIA GeForce
 | El juego aún no te da el control y muestra una tarjeta de carga con un contador | El juego espera hasta que los pipelines de la lista estén hechos. | Espera. |
 | Tirones cuando aparecen efectos nuevos (explosiones, sitios nuevos) | Un pipeline que se ve por primera vez hay que crearlo. | Todos los pipelines de la lista se preparan antes de darte el control; deja que termine el contador y manda el log si sigue pasando. |
 | El trazado de rayos no se puede cambiar en F10 | El launcher envía su propia elección, que manda. | Cambia el trazado de rayos en el launcher. |
-| Borrosidad lejana, sobre todo en árboles (avisada en la V2.1) | No está confirmado ningún arreglo del detalle lejano. | [Hilo del problema conocido](https://github.com/ByBogdy/victory-bogdy/issues/160). Cuéntanos qué ves en la V2.3. |
+| Borrosidad lejana, sobre todo en árboles (avisada en la V2.1) | No está confirmado ningún arreglo del detalle lejano. | [Hilo del problema conocido](https://git.gtahub.st/ByBogdy/victory-bogdy/issues). Cuéntanos qué ves en la V2.3. |
 | Las texturas o carreteras aparecen tarde | Arreglado en la V2.3 en AMD (más hilos de descompresión). | Actualiza a la V2.3. |
 | El HUD o el texto se ven dobles con la generación de fotogramas FSR | Arreglado en la V2.3. | Actualiza a la V2.3. |
 | Los objetos en movimiento se ven dobles o la generación de fotogramas va a saltos | Generación de fotogramas con pocos FPS reales. | Apágala en el menú F10 (o en el launcher). |
@@ -55,4 +55,4 @@ Los registros de cada arranque están en `%LOCALAPPDATA%\VIctoryBogdy\amd-preloa
 
 ## ¿Sigue fallando?
 
-[Abre un informe](https://github.com/ByBogdy/victory-bogdy/issues) con la versión, CPU, GPU, versión del driver, modo de imagen y el texto exacto del error. Añade las últimas líneas del registro más reciente, quitando tu nombre de usuario de las rutas. No publiques partidas, archivos del juego ni rutas personales completas.
+[Abre un informe](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) con la versión, CPU, GPU, versión del driver, modo de imagen y el texto exacto del error. Añade las últimas líneas del registro más reciente, quitando tu nombre de usuario de las rutas. No publiques partidas, archivos del juego ni rutas personales completas.
