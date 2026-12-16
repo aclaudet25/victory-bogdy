@@ -1,5 +1,9 @@
 # VIctory Bogdy
 
+## Unreleased · Launcher
+
+- RX 9000 cards: the Medium and High levels (ray tracing on) also set **Ray-traced local shadows** (`rt_local_shadows`) to low, as a workaround for the blocky shadows of issues 16 and 13. Other cards are unchanged; the player can still change the row. No engine change; the cause is not found. See [troubleshooting](docs/TROUBLESHOOTING.md) and [test records](docs/TEST_RESULTS.md).
+
 ## 2026-12-16 · V2.5.0 · Launcher 1.8.0
 
 - Deferred pipeline compilation (`BOGDY_PIPELINE_FAMILY=1`, `BOGDY_PIPELINE_HOLD=drawn`) is set by `ENV_AMD.ps1` only on AMD cards of 8.5 GiB or less; on larger cards every pipeline is built at start-up, as in V2.4 (your own value wins; `BOGDY_PIPELINE_FAMILY=0` turns both off).

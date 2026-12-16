@@ -14,7 +14,7 @@ use crate::f10::{self, Card};
 pub const LEVELS: [&str; 3] = ["low", "medium", "high"];
 
 /// The game menu options a level decides; applying one clears these first.
-const MANAGED: [&str; 6] = ["upscaler_mode", "anisotropy", "texture_detail", "crowd_density", "traffic_density", "ray_tracing"];
+const MANAGED: [&str; 7] = ["upscaler_mode", "anisotropy", "texture_detail", "crowd_density", "traffic_density", "ray_tracing", "rt_local_shadows"];
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Level {
@@ -46,6 +46,12 @@ pub fn level(name: &str, pc: &PcInfo, card: Card) -> Option<Level> {
         "medium" => ("series-s-fsr", true, vec![("anisotropy", "16x"), ("texture_detail", "full"), ("ray_tracing", "lite")]),
         _ => (if pc.height >= 1440 { "1080p-fsr" } else { "series-s-fsr" }, true, vec![("anisotropy", "16x"), ("texture_detail", "full"), ("ray_tracing", "full")]),
     };
+    // RX 9000 (issue 16, #13): ray-traced local shadows above low draw blocky, staircase shadows
+    // (reported on RX 9070 XT, V2.4.0 and V2.5.0); sun shadows at high were clean. Until the cause
+    // is found, a level with ray tracing keeps them at low on these cards.
+    if ray_tracing && card.rdna4 {
+        options.push(("rt_local_shadows", "low"));
+    }
     let rows = f10::rows(card);
     let works = |key: &str, value: &str| rows.iter().any(|r| r.key == key && r.values.contains(&value));
     options.retain(|(k, v)| works(k, v));
@@ -97,5 +103,23 @@ mod tests {
         assert_eq!(after.get("motion_blur").map(String::as_str), Some("off"));
         assert!(!after.contains_key("upscaler_mode"));
         assert_eq!(after.get("ray_tracing").map(String::as_str), Some("lite"));
+    }
+
+    #[test]
+    fn should_keep_local_ray_traced_shadows_low_on_rx_9000_only() {
+        let local = |l: &Level| l.options.iter().find(|(k, _)| *k == "rt_local_shadows").map(|(_, v)| *v);
+        let rx9 = Card::of("AMD", Some("AMD Radeon RX 9070 XT"), "other");
+        let rx7 = Card::of("AMD", Some("AMD Radeon RX 7900 XTX"), "other");
+        let rtx = Card::of("NVIDIA", Some("NVIDIA GeForce RTX 4070"), "ada");
+        for name in ["medium", "high"] {
+            assert_eq!(local(&level(name, &pc(16, 32, 2160), rx9).unwrap()), Some("low"), "{name}");
+            assert_eq!(local(&level(name, &pc(16, 32, 2160), rx7).unwrap()), None, "{name}");
+            assert_eq!(local(&level(name, &pc(16, 32, 2160), rtx).unwrap()), None, "{name}");
+        }
+        // The low level has no ray tracing, so it leaves the row alone; applying it clears an
+        // earlier level's value (the row is managed).
+        assert_eq!(local(&level("low", &pc(16, 32, 2160), rx9).unwrap()), None);
+        let before = BTreeMap::from([("rt_local_shadows".to_string(), "low".to_string())]);
+        assert!(!choices(&before, &level("low", &pc(16, 32, 2160), rx9).unwrap()).contains_key("rt_local_shadows"));
     }
 }

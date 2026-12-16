@@ -1,5 +1,22 @@
 # Verified test record
 
+## 2026-12-16 · Blocky shadows on RX 9070 XT (issues 16 and 13) and launcher level workaround
+
+Purpose: find which option gives the blocky, staircase-like indoor shadows reported in issues 16 and 13. Conditions: one contributor PC (RX 9070 XT 16 GB, Adrenalin 26.11.2, Ryzen 7 7800X3D, Windows 11), released V2.4.0 and V2.5.0 ZIPs started without the launcher, 4K output, FSR 4 quality, frame generation on, host ray tracing hardware (tier 1.1), some mods loaded (Bogdy Menu, an xinput1_4 mod loader). Each value was written to `settings.ini` before the start; the same indoor scene was checked by eye after each start. No FPS was measured.
+
+| Ray tracing preset | `rt_directional_shadows` | `rt_local_shadows` | Result |
+| --- | --- | --- | --- |
+| full | high | high | blocky (V2.4.0 and V2.5.0) |
+| full | medium | medium | blocky |
+| full | low | low | clean |
+| full | medium | low | clean |
+| full | high | low | clean |
+| off | (title's lowest) | (title's lowest) | clean |
+
+With the preset at full and the shadows at high, setting both rows to low in F10 while playing did not change the result; a value in `settings.ini` at the start did. The log of the `off` run differs from `full` in `host ray tracing: bottom-level update rate lite=true every=2`; the table shows that the local-shadow level alone is enough to trigger or avoid the fault. Limits: one PC, one scene, judged by eye; the cause in the engine is not found; other RX 9000 cards and RX 6000/7000 not tested.
+
+Launcher change based on b017342: `levels.rs` adds `rt_local_shadows=low` to the Medium and High levels on RX 9000 cards (`Card::rdna4`) and lists the row as managed. `cargo test --locked --lib` in `launcher/src-tauri`: 296 passed, 0 failed, 12 ignored, including the new `should_keep_local_ray_traced_shadows_low_on_rx_9000_only`. `cargo clippy --locked --lib --tests`: no finding in `levels.rs` (the existing warnings elsewhere are unchanged). `cargo fmt --check` in `launcher/src-tauri` already reports differences in other files at b017342 and was not applied. `VALIDATE_SOURCE.ps1` was not run (no PowerShell 7 on that PC). The launcher itself was not built or started, so the level was not applied through the UI.
+
 ## 2026-12-16 · Launcher 1.7.3 on Windows x64
 
 Based on d20262b plus the working-tree changes of this release. NVIDIA DLSS and Streamline 2.14.16 now download from GTAHub (`NVIDIA-DLSS-Streamline-2.14.16.zip`, two parts, SHA-256 `3962ad27649adf1606d0f9f44166d713469a7b0fe1db7138b5218e8b237377d8`) instead of asking for a local ZIP. The twelve files inside were checked against the launcher's pins (size and SHA-256) before packing. A failed download does not block Play.
