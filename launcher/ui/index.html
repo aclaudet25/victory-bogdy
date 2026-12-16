@@ -66,6 +66,7 @@
 
         <div class="update" id="launcher-update" role="status" hidden></div>
         <div class="update" id="new-version" role="status" hidden></div>
+    <div class="update" id="menu-update" role="status" hidden></div>
 
         <div class="panel console">
           <div class="play-panel">
@@ -334,6 +335,11 @@
               <label data-i18n="settings.game">Carpeta del juego (con game_scarlett_master.exe)</label>
               <div class="pick"><input id="game-dir" readonly><button class="ghost" id="pick-game" data-i18n="pick">Elegir…</button></div>
             </div>
+            <div class="field" id="install-field">
+              <label data-i18n="install.label">Carpeta de instalación de las versiones (puede ser otro disco)</label>
+              <div class="pick"><input id="install-dir" readonly><button class="ghost" id="pick-install" data-i18n="pick">Elegir…</button><button class="ghost" id="reset-install" data-i18n="install.default">Por defecto</button></div>
+              <p class="muted small" data-i18n="install.note">Solo para versiones nuevas: las ya instaladas siguen donde están. La caché de shaders y tus partidas no se mueven.</p>
+            </div>
             <div class="field" id="tables-field">
               <label data-i18n="settings.tables">Tablas de texturas BCPack (tuyas, no incluidas)</label>
               <div class="pick"><input id="tables-path" readonly><button class="ghost" id="find-tables" data-i18n="findTables">Buscar</button><button class="ghost" id="pick-tables" data-i18n="pick">Elegir…</button></div>
@@ -366,6 +372,7 @@
             <div id="mem-panel" hidden>
               <h4 class="mem-title" data-i18n="mem.title">Memoria (VRAM y RAM)</h4>
               <p class="muted small" id="mem-card"></p>
+          <p class="muted small" id="mem-tier" hidden></p>
               <label class="switch"><input type="checkbox" id="mem-vram-auto"><span></span><b data-i18n="mem.auto">VRAM automática (la que decide el juego; recomendado)</b></label>
               <div class="field"><label data-i18n="mem.vram">Objetivo de VRAM (% de la memoria de la tarjeta que puede usar el juego)</label>
                 <input type="range" id="mem-vram" min="50" max="95" step="1"><span class="value" id="mem-vram-v"></span></div>

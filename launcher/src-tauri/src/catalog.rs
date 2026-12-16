@@ -852,4 +852,13 @@ mod tests {
             }
         }
     }
+
+    /// With `VICTORY_TEST_CATALOG` naming a catalog.json written by GEN_CATALOG.ps1: the launcher reads it.
+    #[test]
+    fn a_catalog_written_by_the_script_is_read() {
+        let Some(path) = std::env::var_os("VICTORY_TEST_CATALOG") else { return };
+        let bytes = std::fs::read(path).unwrap();
+        let c = Catalog::parse(&bytes).unwrap();
+        assert!(c.engines.iter().any(|e| e.tag == "v2.4.0" && !e.runtime_files.is_empty()));
+    }
 }
