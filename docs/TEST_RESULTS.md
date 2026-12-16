@@ -1,5 +1,11 @@
 # Verified test record
 
+## 2026-12-16 · Launcher 1.7.3 on Windows x64
+
+Based on d20262b plus the working-tree changes of this release. NVIDIA DLSS and Streamline 2.14.16 now download from GTAHub (`NVIDIA-DLSS-Streamline-2.14.16.zip`, two parts, SHA-256 `3962ad27649adf1606d0f9f44166d713469a7b0fe1db7138b5218e8b237377d8`) instead of asking for a local ZIP. The twelve files inside were checked against the launcher's pins (size and SHA-256) before packing. A failed download does not block Play.
+
+`cargo test --locked --lib`: 254 passed, 0 failed, 9 ignored (the same nine ignored tests as 1.7.2). The new test rejects a pack with a wrong checksum before reading any member. The release executable was built from a neutral folder with path remapping, contains no personal paths, and opened with a responding window. Limits: the live download of the DLSS pack and gameplay on NVIDIA hardware are recorded below once verified; NVIDIA and Intel gameplay remain unverified.
+
 ## 2026-12-16 · Launcher 1.7.2 on Windows x64
 
 Based on f36d312. After 11 initial failures, the legacy parser tests now use a synthetic historical script and the NVIDIA status check rejects incorrect file sizes. The final offline Cargo library run passed 253 tests, with 9 ignored. JavaScript syntax and simulated retry checks passed.

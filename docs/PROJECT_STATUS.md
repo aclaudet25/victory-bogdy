@@ -1,10 +1,10 @@
 # Project status
 
-[Launcher 1.7.2](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.2/VIctory-Bogdy-Launcher.exe) · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) · [Installation](../README.md) · [Instalación](../README.es.md)
+[Launcher 1.7.3](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.3/VIctory-Bogdy-Launcher.exe) · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/v2.4.0) · [Installation](../README.md) · [Instalación](../README.es.md)
 
 The launcher downloads portable PowerShell 7 from GTAHub if needed. V2.4.0 includes Intel XeSS, XeSS-FG, XeLL, AMD FSR, SDL3 and Direct3D 12. Before preparation or play it checks all eight DLLs by SHA-256. Missing or damaged files are restored from the verified ZIP, which is downloaded again if necessary. Windows may request permission to install Visual C++ x64.
 
-NVIDIA remains experimental. DLSS is optional. If you have the official `streamline-2.14.16.zip` archive, put it in Downloads for verification and import when NVIDIA is selected. The launcher does not download this SDK.
+NVIDIA remains experimental. DLSS is optional. When NVIDIA is selected, the launcher downloads NVIDIA's official files (DLSS and Streamline 2.14.16, about 58 MB) from GTAHub and checks each one by SHA-256; it does so again on Play if they are missing. If you already have the official `streamline-2.14.16.zip` in Downloads, it uses that instead. Without a connection the game uses FSR.
 
 ## Historical engineering notes
 

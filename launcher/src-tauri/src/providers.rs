@@ -106,7 +106,7 @@ fn at_least(tag: &str, min: (u64, u64, u64)) -> bool {
 pub fn runtime_repair_needed(tag: &str, version: &Path, vendor: &str) -> bool {
     if tag == crate::ENGINE {
         return vc_runtime_missing(version) || !missing_base(version).is_empty()
-            || (vendor == "NVIDIA" && !nv_ready(version) && crate::nvidia::verified_archive_available());
+            || (vendor == "NVIDIA" && !nv_ready(version));
     }
     if is_v22_or_later(tag) {
         v22_runtime_missing(version, vendor)
@@ -120,8 +120,9 @@ pub async fn install_runtime(client: &reqwest::Client, tag: &str, version: &Path
     if tag == crate::ENGINE {
         install_vc_runtime(client, version).await?;
         repair_base(version).await?;
-        if vendor == "NVIDIA" && !nv_ready(version) && crate::nvidia::verified_archive_available() {
-            crate::nvidia::repair(version).await?;
+        // DLSS is optional: without it the game scales with FSR, so a failed download never blocks PLAY.
+        if vendor == "NVIDIA" && !nv_ready(version) {
+            let _ = crate::nvidia::repair(version).await;
         }
         return Ok(());
     }
@@ -338,7 +339,7 @@ pub async fn install_v22_runtime(client: &reqwest::Client, version: &Path, vendo
     install_xess(client, version).await?;
     if vendor == "NVIDIA" {
         if V22_NVIDIA_FILES.iter().any(|p| !nvidia_file_present(version, p)) {
-            return Err(crate::nvidia::DLSS_UNAVAILABLE.into());
+            crate::nvidia::repair(version).await?;
         }
     } else {
         let fsr = version.join("fsr");

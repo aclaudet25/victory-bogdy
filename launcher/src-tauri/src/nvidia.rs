@@ -128,10 +128,17 @@ pub fn mfg_unlocker_file(version: &Path) -> PathBuf {
 /// NVIDIA Streamline, official NVIDIA release (MIT licence; the DLSS libraries
 /// inside are under the NVIDIA RTX SDKs licence).
 pub const STREAMLINE_TAG: &str = "v2.14.16";
-pub const DLSS_UNAVAILABLE: &str = "Place the official streamline-2.14.16.zip in Downloads, then retry.";
+pub const DLSS_UNAVAILABLE: &str = "NVIDIA DLSS could not be downloaded from GTAHub. Check the connection and retry.";
 const SDK_ARCHIVE: &str = "streamline-2.14.16.zip";
 const SDK_SIZE: u64 = 276_016_170;
 const SDK_SHA: &str = "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b";
+
+// NVIDIA's own signed files, repacked unchanged with their licences and published on GTAHub
+// (release `launcher-v1.7.3`, two parts). Every file is checked again against its pin below.
+const PACK_NAME: &str = "NVIDIA-DLSS-Streamline-2.14.16.zip";
+const PACK_TAG: &str = "launcher-v1.7.3";
+const PACK_PARTS: [usize; 2] = [41_943_040, 15_653_274];
+const PACK_SHA: &str = "3962ad27649adf1606d0f9f44166d713469a7b0fe1db7138b5218e8b237377d8";
 
 /// A file of the archive: its entry, the name it gets in the `dlss` folder, size and SHA-256.
 pub struct Pinned {
@@ -342,14 +349,61 @@ pub async fn repair(version: &Path) -> Result<(), String> {
     import_sdk(version.to_owned(), &|_, _, _| {}, &crate::game_blocks_versions).await
 }
 
-async fn import_sdk(version: PathBuf, report: Report<'_>, before_swap: &(dyn Fn() -> Result<(), String> + Send + Sync)) -> Result<(), String> {
-    if !archive_available() {
-        return Err(DLSS_UNAVAILABLE.into());
+async fn download_pack(report: Report<'_>) -> Result<Vec<u8>, String> {
+    let client = crate::project_client()?;
+    let total: usize = PACK_PARTS.iter().sum();
+    let mut bytes = Vec::with_capacity(total);
+    for (i, size) in PACK_PARTS.into_iter().enumerate() {
+        let url = format!("{}/releases/download/{PACK_TAG}/{PACK_NAME}.{:03}", crate::GTAHUB, i + 1);
+        let mut response = client.get(url).send().await.and_then(reqwest::Response::error_for_status).map_err(|e| e.to_string())?;
+        let end = bytes.len() + size;
+        while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
+            if bytes.len() + chunk.len() > end {
+                return Err("oversized part".into());
+            }
+            bytes.extend_from_slice(&chunk);
+            report("verify", bytes.len() as u64, total as u64);
+        }
+        if bytes.len() != end {
+            return Err("incomplete part".into());
+        }
     }
+    Ok(bytes)
+}
+
+/// The missing files of `version` out of the published pack: the pack's SHA-256 first, then
+/// each member's size and SHA-256 against its pin. Nothing from the ZIP chooses a path.
+fn read_pack(bytes: &[u8], version: &Path) -> Result<Vec<(&'static str, Vec<u8>)>, String> {
+    if hex::encode(Sha256::digest(bytes)) != PACK_SHA {
+        return Err("the NVIDIA pack is not the expected one (SHA-256): nothing was installed".into());
+    }
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    let mut changes = Vec::new();
+    for pin in crate::providers::V22_NVIDIA_FILES {
+        if crate::providers::file_ok(&version.join(pin.name), pin.sha256) {
+            continue;
+        }
+        let member = zip.by_name(pin.name).map_err(|e| e.to_string())?;
+        let mut data = Vec::new();
+        member.take(pin.size + 1).read_to_end(&mut data).map_err(|e| e.to_string())?;
+        verify(pin, &data)?;
+        changes.push((pin.name, data));
+    }
+    Ok(changes)
+}
+
+async fn import_sdk(version: PathBuf, report: Report<'_>, before_swap: &(dyn Fn() -> Result<(), String> + Send + Sync)) -> Result<(), String> {
     report("verify", 0, 1);
     let target = version.clone();
-    let changes = tauri::async_runtime::spawn_blocking(move || read_sdk(archives(), &target))
-        .await.map_err(|e| e.to_string())??;
+    // A verified official ZIP the player already has is used as is; otherwise GTAHub's pack.
+    let changes = if verified_archive_available() {
+        tauri::async_runtime::spawn_blocking(move || read_sdk(archives(), &target))
+            .await.map_err(|e| e.to_string())??
+    } else {
+        let bytes = download_pack(report).await.map_err(|e| format!("{DLSS_UNAVAILABLE} ({e})"))?;
+        tauri::async_runtime::spawn_blocking(move || read_pack(&bytes, &target))
+            .await.map_err(|e| e.to_string())??
+    };
     report("verify", 1, 1);
     before_swap()?;
     apply_sdk(&version, changes, report)
@@ -552,6 +606,15 @@ mod tests {
         }
         assert!(end_of_directory(b"short").is_none());
         assert!(unpack(&entries[0], b"PK\x01\x02 not a local header").is_err());
+    }
+
+    #[test]
+    fn pack_with_wrong_checksum_is_rejected_before_reading_members() {
+        let root = std::env::temp_dir().join(format!("victory-nv-pack-{}", std::process::id()));
+        let err = read_pack(b"not the published pack", &root).unwrap_err();
+        assert!(err.contains("SHA-256") && !root.exists());
+        assert_eq!(PACK_PARTS.len(), 2);
+        assert!(crate::providers::V22_NVIDIA_FILES.iter().all(|p| p.name.starts_with("streamline/") || p.name.starts_with("dlss/")));
     }
 
     #[test]

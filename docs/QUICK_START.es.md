@@ -1,10 +1,10 @@
 # VIctory Bogdy · V2.4.0
 
-## [Descargar Launcher 1.7.2 para Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.2/VIctory-Bogdy-Launcher.exe)
+## [Descargar Launcher 1.7.3 para Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.3/VIctory-Bogdy-Launcher.exe)
 
 El launcher descarga, une y verifica V2.4.0 automáticamente. Solo necesitas el archivo `VIctory-Bogdy-Launcher.exe`.
 
-[English](../README.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Soporte](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Notas de versión](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.2)
+[English](../README.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Soporte](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Notas de versión](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.3)
 
 ### Cómo empezar
 
@@ -29,4 +29,4 @@ Windows x64 y una CPU con AVX2, BMI2 y FMA. Probado con AMD Radeon. No se incluy
 
 El launcher descarga desde GTAHub PowerShell 7 portátil si falta. V2.4.0 incluye Intel XeSS, XeSS‑FG, XeLL, AMD FSR, SDL3 y Direct3D 12. Antes de preparar o jugar, comprueba las ocho DLL por SHA-256. Si falta alguna o está dañada, la recupera del ZIP verificado o vuelve a descargarlo si hace falta. Para Visual C++ x64 puede aparecer una solicitud de permisos de Windows.
 
-NVIDIA sigue en pruebas. DLSS es opcional. Si ya tienes el ZIP oficial `streamline-2.14.16.zip`, guárdalo en Descargas para que el launcher lo verifique e importe al seleccionar NVIDIA. El launcher no descarga ese SDK.
+NVIDIA sigue en pruebas. DLSS es opcional. Al seleccionar NVIDIA, el launcher descarga desde GTAHub los archivos oficiales de NVIDIA (DLSS y Streamline 2.14.16, unos 58 MB) y comprueba cada uno por SHA-256; también al pulsar Jugar si faltan. Si ya tienes el ZIP oficial `streamline-2.14.16.zip` en Descargas, lo usa en su lugar. Si no hay conexión, el juego usa FSR.

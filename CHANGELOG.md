@@ -1,5 +1,10 @@
 # VIctory Bogdy
 
+## 2026-12-16 · Launcher 1.7.3
+
+- NVIDIA DLSS and Streamline 2.14.16 download automatically from GTAHub (two parts, SHA-256 pinned per file); a local official ZIP is still honoured. A failed download never blocks Play: the game falls back to FSR.
+- No engine changes.
+
 ## 2026-12-16 · Launcher 1.7.2
 
 - Install V2.4.0 directly even when the update catalogue is unavailable.

@@ -1,10 +1,10 @@
 # VIctory Bogdy · V2.4.0
 
-## [Download Launcher 1.7.2 for Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.2/VIctory-Bogdy-Launcher.exe)
+## [Download Launcher 1.7.3 for Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.3/VIctory-Bogdy-Launcher.exe)
 
 The launcher downloads, joins and verifies V2.4.0 automatically. You only need `VIctory-Bogdy-Launcher.exe`.
 
-[Español](../README.es.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Support](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Release notes](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.2)
+[Español](../README.es.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Support](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Release notes](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.3)
 
 ### Getting started
 
@@ -29,4 +29,4 @@ Join [Discord](https://discord.gg/Q2qbVBvW9c) to share results or [support devel
 
 The launcher downloads portable PowerShell 7 from GTAHub if needed. V2.4.0 includes Intel XeSS, XeSS-FG, XeLL, AMD FSR, SDL3 and Direct3D 12. Before preparation or play it checks all eight DLLs by SHA-256. Missing or damaged files are restored from the verified ZIP, which is downloaded again if necessary. Windows may request permission to install Visual C++ x64.
 
-NVIDIA remains experimental. DLSS is optional. If you have the official `streamline-2.14.16.zip` archive, put it in Downloads for verification and import when NVIDIA is selected. The launcher does not download this SDK.
+NVIDIA remains experimental. DLSS is optional. When NVIDIA is selected, the launcher downloads NVIDIA's official files (DLSS and Streamline 2.14.16, about 58 MB) from GTAHub and checks each one by SHA-256; it does so again on Play if they are missing. If you already have the official `streamline-2.14.16.zip` in Downloads, it uses that instead. Without a connection the game uses FSR.

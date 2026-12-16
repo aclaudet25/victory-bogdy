@@ -1,9 +1,9 @@
-# Launcher 1.7.1 · Windows x64
+# Launcher 1.7.3 · Windows x64
 
-Use the launcher-v1.7.1 tag and the pinned Rust toolchain. Install the MSVC C++ build tools and WebView2.
+Use the launcher-v1.7.3 tag and the pinned Rust toolchain. Install the MSVC C++ build tools and WebView2.
 
 ```powershell
-git clone --branch launcher-v1.7.1 https://git.gtahub.st/ByBogdy/victory-bogdy.git
+git clone --branch launcher-v1.7.3 https://git.gtahub.st/ByBogdy/victory-bogdy.git
 Set-Location victory-bogdy/launcher/src-tauri
 cargo test --locked --lib
 cargo build --locked --release --bin victory-bogdy-launcher
