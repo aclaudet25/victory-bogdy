@@ -111,7 +111,7 @@ pub fn merged(text: &str, changes: &BTreeMap<String, String>, tables: &[&Table])
 mod tests {
     use super::*;
 
-    const SCRIPT: &str = include_str!("../../../scripts/PLAY_AMD.ps1");
+    const SCRIPT: &str = include_str!("testdata/play_amd_legacy.ps1");
 
     fn map(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
         pairs.iter().map(|(k, v)| ((*k).to_string(), (*v).to_string())).collect()

@@ -6,6 +6,9 @@ use std::path::{Path, PathBuf};
 
 /// The file of a launcher release.
 pub const ASSET: &str = "VIctory-Bogdy-Launcher.exe";
+pub const CHECKSUM: &str = "SHA256.txt";
+/// A single sha256sum record, with optional LF or CRLF.
+const RECORD_LEN: u64 = 64 + 2 + ASSET.len() as u64;
 /// No launcher is near this big: a download that is ends.
 pub const MOST: u64 = 200 << 20;
 
@@ -13,12 +16,25 @@ pub const MOST: u64 = 200 << 20;
 pub fn version_of(tag: &str) -> Option<(u32, u32, u32)> {
     let mut parts = tag.strip_prefix("launcher-v")?.split('.').map(|p| p.parse::<u32>().ok());
     let version = (parts.next()??, parts.next()??, parts.next()??);
-    parts.next().is_none().then_some(version)
+    let (a, b, c) = version;
+    (parts.next().is_none() && tag == format!("launcher-v{a}.{b}.{c}")).then_some(version)
 }
 
-/// Whether `url` is a download of this repository's releases.
-pub fn from_our_releases(url: &str, gtahub: &str) -> bool {
-    url.starts_with(&format!("{gtahub}/releases/download/launcher-v")) && url.ends_with(ASSET) && !url.contains("..")
+pub fn checksum_size(size: u64) -> bool {
+    (RECORD_LEN..=RECORD_LEN + 2).contains(&size)
+}
+
+pub fn checksum_record(bytes: &[u8]) -> Option<String> {
+    if !checksum_size(bytes.len() as u64) || !bytes.is_ascii() {
+        return None;
+    }
+    let text = std::str::from_utf8(bytes).ok()?;
+    let line = text.strip_suffix("\r\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text);
+    let (hex, name) = line.split_at(64);
+    if name != format!("  {ASSET}") && name != format!(" *{ASSET}") {
+        return None;
+    }
+    sha_of(&format!("sha256:{hex}"))
 }
 
 /// GTAHub's `sha256:<hex>` as lower-case hex.
@@ -72,22 +88,27 @@ mod tests {
     #[test]
     fn should_read_only_launcher_versions() {
         assert_eq!(version_of("launcher-v0.1.8"), Some((0, 1, 8)));
-        for bad in ["v0.2.0-beta.18", "launcher-v1.2", "launcher-v1.2.3.4", "launcher-v1.2.x"] {
+        for bad in ["v0.2.0-beta.18", "launcher-v1.2", "launcher-v1.2.3.4", "launcher-v1.2.x", "launcher-v+1.2.3", "launcher-v01.2.3"] {
             assert_eq!(version_of(bad), None, "{bad}");
         }
     }
 
     #[test]
-    fn should_take_downloads_of_our_releases_only() {
-        let gtahub = "https://git.gtahub.st/ByBogdy/victory-bogdy";
-        assert!(from_our_releases(&format!("{gtahub}/releases/download/launcher-v0.1.9/{ASSET}"), gtahub));
+    fn should_accept_only_a_single_launcher_checksum() {
+        let hex = "AB".repeat(32);
+        for ending in ["", "\n", "\r\n"] {
+            assert_eq!(checksum_record(format!("{hex}  {ASSET}{ending}").as_bytes()), Some(hex.to_lowercase()));
+        }
+        assert_eq!(checksum_record(format!("{hex} *{ASSET}").as_bytes()), Some(hex.to_lowercase()));
         for bad in [
-            format!("https://example.com/releases/download/launcher-v0.1.9/{ASSET}"),
-            format!("{gtahub}/releases/download/launcher-v0.1.9/other.exe"),
-            format!("{gtahub}/releases/download/launcher-v0.1.9/../../x/{ASSET}"),
-            format!("http://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v0.1.9/{ASSET}"),
+            format!("{hex}  {ASSET}\n\n"),
+            format!("{hex}  {}", ASSET.to_lowercase()),
+            format!("{}  {ASSET}", "ZZ".repeat(32)),
+            format!("{hex}  {ASSET}\n{hex}  {ASSET}"),
+            format!("{hex}  ./{ASSET}"),
+            hex,
         ] {
-            assert!(!from_our_releases(&bad, gtahub), "{bad}");
+            assert_eq!(checksum_record(bad.as_bytes()), None);
         }
     }
 

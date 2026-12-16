@@ -1,6 +1,6 @@
 [package]
 name = "victory-bogdy-launcher"
-version = "1.7.1"
+version = "1.7.2"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "VIctory Bogdy launcher"
@@ -28,7 +28,7 @@ hex = "0.4"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # NVIDIA's DLSS files read out of pieces of its archive (HTTP ranges): raw deflate.
 flate2 = "1"
-tokio = { version = "1", features = ["fs", "io-util"] }
+tokio = { version = "1", features = ["fs", "io-util", "time"] }
 
 [target.'cfg(windows)'.dependencies]
 # PC analysis (DXGI, D3D12 feature check, display mode, memory, registry, disk): Windows' own APIs (the Linux build reads the PC from /sys, /proc and its tools instead).

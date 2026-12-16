@@ -1069,14 +1069,12 @@ fn proton_pick(config: &Config) -> Option<platform::ProtonPick> {
     linux::find_proton(&|k| std::env::var(k).ok(), &config.linux_proton)
 }
 
-/// The installed PowerShell 7, by absolute path from PATH (never the current folder).
+#[cfg(launcher_windows)]
+mod pwsh;
+
 #[cfg(launcher_windows)]
 fn pwsh() -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path)
-        .filter(|d| d.is_absolute())
-        .map(|d| d.join("pwsh.exe"))
-        .find(|p| p.is_file())
+    pwsh::find()
 }
 
 /// Linux: what runs a start where Windows has PowerShell 7 - `bash` (absolute, from PATH) and
@@ -1430,8 +1428,29 @@ const ZIP_SHA: &str = "b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9
 const ZIP_NAME: &str = "victory-bogdy-v2.4.0-windows-x64-x86-64-v3.zip";
 const PARTS: [u64; 4] = [50331648, 50331648, 50331648, 7765748];
 
+// The four immutable files are known at build time. An API outage must not block installation.
+fn pinned_engine() -> Vec<GhRelease> {
+    let assets = PARTS.iter().enumerate().map(|(i, &size)| {
+        let name = format!("{ZIP_NAME}.{:03}", i+1);
+        GhAsset { browser_download_url: format!("{GTAHUB}/releases/download/{ENGINE}/{name}"),
+            name, size, digest: None }
+    }).collect();
+    vec![GhRelease { tag_name: ENGINE.into(), name: Some("VIctory Bogdy V2.4.0".into()),
+        prerelease: false, draft: false, published_at: None, body: None,
+        html_url: format!("{GTAHUB}/releases/tag/{ENGINE}"), assets }]
+}
+
+#[test]
+fn offline_engine_catalog_is_complete() {
+    let list = pinned_engine();
+    let parts = engine_parts(&list).unwrap();
+    assert_eq!(parts.len(), 4);
+    assert_eq!(parts.iter().map(|p| p.size).sum::<u64>(), 158760692);
+}
+
 fn project_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder().user_agent(USER_AGENT).https_only(true)
+        .connect_timeout(std::time::Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             let url = attempt.url();
             let allowed = match url.host_str() {
@@ -1446,7 +1465,7 @@ fn project_client() -> Result<reqwest::Client, String> {
 }
 
 async fn fetch_releases() -> Result<Vec<GhRelease>, String> {
-    project_client()?.get(format!("https://git.gtahub.st/api/v1/repos/{REPO}/releases?limit=50"))
+    project_client()?.get(format!("https://git.gtahub.st/api/v1/repos/{REPO}/releases"))
         .send().await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?
         .json().await.map_err(|e| e.to_string())
 }
@@ -1476,8 +1495,17 @@ async fn download_engine(list: &[GhRelease], path: &Path, progress: impl Fn(u64,
     let mut done = 0u64;
     let total = PARTS.iter().sum();
     for asset in parts {
-        let response = http.get(&asset.browser_download_url).send().await
-            .and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
+        let mut attempts = 0;
+        let response = loop {
+            attempts += 1;
+            match http.get(&asset.browser_download_url).send().await.and_then(|r| r.error_for_status()) {
+                Ok(response) => break response,
+                Err(e) if attempts < 3 && (e.is_timeout() || e.is_connect() || e.status().is_some_and(|s| s.is_server_error())) => {
+                    tokio::time::sleep(std::time::Duration::from_millis(500 * attempts)).await;
+                }
+                Err(e) => return Err(format!("{}: {e}", asset.name)),
+            }
+        };
         let mut stream = response.bytes_stream();
         let mut received = 0u64;
         while let Some(chunk) = stream.next().await {
@@ -1500,13 +1528,27 @@ async fn download_engine(list: &[GhRelease], path: &Path, progress: impl Fn(u64,
 #[ignore = "Downloads the official V2.4.0 release into a temporary directory"]
 fn gtahub_live_install() {
     tauri::async_runtime::block_on(async {
-        let mut list = fetch_releases().await.unwrap();
+        let mut list = pinned_engine();
         let root = std::env::temp_dir().join(format!("victory-gtahub-test-{}",std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let path = root.join("v2.4.0.zip.part");
         download_engine(&list,&path,|_,_|{}).await.unwrap();
         let dir = install_checked_zip(ENGINE,&root,path,root.join("stage"),&|_|{}).await.unwrap();
         assert_eq!(sha256_file(&dir.join("victory-amd.exe")).unwrap(),"66268d7dfc09e19093f3befa908aad7b6cf305d33fcaf890a3e593bb47e63348");
+        let cache = root.join(format!("{ZIP_SHA}.zip"));
+        assert!(providers::file_ok(&cache, ZIP_SHA));
+        for (name, _) in providers::v22_pins("AMD") {
+            std::fs::write(dir.join(name), b"corrupt").unwrap();
+        }
+        std::fs::remove_file(dir.join("xess/libxess.dll")).unwrap();
+        std::fs::write(dir.join("keep.ini"), b"keep").unwrap();
+        providers::install_runtime(&client().unwrap(), ENGINE, &dir, "AMD").await.unwrap();
+        assert!(!providers::runtime_repair_needed(ENGINE, &dir, "AMD"));
+        std::fs::remove_file(cache).unwrap();
+        std::fs::remove_file(dir.join("fsr/amd_fidelityfx_loader_dx12.dll")).unwrap();
+        providers::install_runtime(&client().unwrap(), ENGINE, &dir, "AMD").await.unwrap();
+        assert!(!providers::runtime_repair_needed(ENGINE, &dir, "AMD"));
+        assert_eq!(std::fs::read(dir.join("keep.ini")).unwrap(), b"keep");
         std::fs::remove_dir_all(&root).unwrap();
         let r = list.iter_mut().find(|r|r.tag_name==ENGINE).unwrap();
         r.assets.reverse();
@@ -1745,11 +1787,21 @@ fn repair_vendor() -> &'static str {
     effective_vendor(&read_config().gpu_vendor, nvidia::detected_vendor(gpu_adapters()))
 }
 
-/// Fetches the runtime a published version's ZIP left out (V2.0: AMD's FSR, Microsoft's
-/// D3D12Core), before PLAY: true when something was fetched. See [`providers::install_v20_runtime`].
+/// Use a local PowerShell installation or provision the verified portable runtime.
+#[tauri::command]
+async fn ensure_pwsh() -> Result<bool, String> {
+    #[cfg(launcher_windows)]
+    if pwsh().is_none() {
+        pwsh::ensure().await?;
+        return pwsh().map(|_| true).ok_or_else(|| RUNNER_MISSING.to_owned());
+    }
+    Ok(false)
+}
+
 #[tauri::command]
 async fn repair_runtime(tag: String) -> Result<bool, String> {
     let (dir, _) = start_script(&tag)?;
+    ensure_pwsh().await?;
     let vendor = repair_vendor();
     if !providers::runtime_repair_needed(&tag, &dir, vendor) {
         return Ok(false);
@@ -1788,7 +1840,7 @@ async fn install_provider(tag: String, which: String) -> Result<(), String> {
 #[tauri::command]
 async fn list_releases() -> Result<Vec<ReleaseInfo>, String> {
     let installed = installed_tags();
-    let found = fetch_releases().await?;
+    let found = pinned_engine();
     engine_parts(&found)?;
     Ok(vec![ReleaseInfo {
         installed: installed.contains(&ENGINE.to_string()),
@@ -1855,7 +1907,7 @@ fn sha256_file(path: &Path) -> Result<String, String> {
 async fn install_release(app: AppHandle, tag: String) -> Result<State, String> {
     if tag != ENGINE { return Err("Only V2.4.0 is supported".into()); }
     refuse_while_game_runs().await?;
-    let releases = fetch_releases().await?;
+    let releases = pinned_engine();
     let root = versions_dir()?;
     tokio::fs::create_dir_all(&root).await.map_err(|e| e.to_string())?;
     let zip_path = root.join(format!("{tag}.zip.part"));
@@ -1944,7 +1996,10 @@ async fn install_checked_zip(tag: &str, root: &Path, zip_path: PathBuf, staging:
     tauri::async_runtime::spawn_blocking(move || extract(&zp, &st))
         .await
         .map_err(|e| e.to_string())??;
-    let _ = std::fs::remove_file(&zip_path);
+    // Keep a verified repair source outside the version, even when offline.
+    if tag == ENGINE && providers::file_ok(&zip_path, ZIP_SHA) {
+        let _ = std::fs::rename(&zip_path, root.join(format!("{ZIP_SHA}.zip")));
+    }
     // The executable must be the one its build manifest names.
     let manifest: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(staging.join("build-info.json")).map_err(|_| "the release has no build manifest")?,
@@ -1964,6 +2019,7 @@ async fn install_checked_zip(tag: &str, root: &Path, zip_path: PathBuf, staging:
     std::fs::rename(&staging, &final_dir).map_err(|e| e.to_string())?;
     // V2.0's ZIP lacks AMD's FSR and Microsoft's D3D12Core: fetched now from their makers. A failure
     // here is not the install's: PLAY tries again and only then says what is missing.
+    ensure_pwsh().await?;
     if providers::runtime_repair_needed(&tag, &final_dir, repair_vendor()) {
         emit(Progress { tag: tag.clone(), stage: "extract", done: 0, total: 1 });
         let result = providers::install_runtime(&client()?, &tag, &final_dir, repair_vendor()).await;
@@ -2692,6 +2748,7 @@ async fn cache_state(tag: String) -> Result<CacheReport, String> {
 #[tauri::command]
 async fn prepare_version(app: AppHandle, tag: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(stop_background).await.map_err(|e| e.to_string())?;
+    repair_runtime(tag.clone()).await?;
     let (dir, script) = start_script(&tag)?;
     if self_contained(&tag, &dir, &script) {
         // The package's own preparation (engineprep): "prepare-failed" with the end of its logs when it fails.
@@ -2965,7 +3022,7 @@ fn start_plan(tag: &str, prepared: Option<bool>, safe: bool) -> Result<StartPlan
     if providers::is_v22_or_later(&tag) {
         config.skip_preparation = false;
         // Never start V2.2 with a runtime file missing (D3D12Core, SDL3, XeSS, VC++, FSR/Streamline).
-        if providers::v22_runtime_missing(&dir, repair_vendor()) {
+        if providers::runtime_repair_needed(&tag, &dir, repair_vendor()) {
             return Err("RUNTIME missing / Faltan componentes del juego: pulsa Reintentar para descargarlos".into());
         }
         if engine_prepare_needed(&config, &dir, &start_mode(&config, &script_text)) {
@@ -3341,11 +3398,7 @@ fn play_headless(given: Option<&str>) -> i32 {
         }
         stop_background();
         let tag = headless_tag(given, &read_config().selected).ok_or("no version chosen in the launcher")?;
-        let (dir, _) = start_script(&tag)?;
-        if providers::runtime_repair_needed(&tag, &dir, repair_vendor()) {
-            let client = client()?;
-            tauri::async_runtime::block_on(providers::install_runtime(&client, &tag, &dir, repair_vendor()))?;
-        }
+        tauri::async_runtime::block_on(repair_runtime(tag.clone()))?;
         let mut plan = start_plan(&tag, None, false)?;
         sync_mods(&plan.tag)?;
         let started = std::time::SystemTime::now();
@@ -3601,7 +3654,7 @@ struct GhContent {
 #[tauri::command]
 async fn latest_news(lang: String) -> Result<String, String> {
     let lang = if lang == "en" { "en" } else { "es" };
-    let url = format!("{GTAHUB}/raw/branch/main/docs/updates/0109.{lang}.md");
+    let url = format!("{GTAHUB}/raw/branch/main/docs/updates/0110.{lang}.md");
     project_client()?.get(url).send().await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?
         .text().await.map(|s| s.chars().take(4000).collect()).map_err(|e| e.to_string())
 }
@@ -3613,22 +3666,115 @@ async fn launcher_update() -> Result<Option<String>, String> {
     if cfg!(not(launcher_windows)) {
         return Ok(None);
     }
-    Ok(newest_launcher(&fetch_releases().await?).map(|(v, _)| v))
+    // A catalogue outage must not block the pinned engine installer.
+    let Ok(list) = fetch_releases().await else { return Ok(None) };
+    Ok(newest_launcher(&list).map(|update| update.version))
 }
 
-/// The newest launcher release above this one that has its verifiable file: version and file.
-fn newest_launcher(list: &[GhRelease]) -> Option<(String, &GhAsset)> {
-    let mine = selfupdate::version_of(&format!("launcher-v{LAUNCHER_VERSION}"));
-    let (version, r) = list
+enum LauncherChecksum<'a> {
+    Digest(String),
+    Sidecar(&'a GhAsset),
+}
+
+struct LauncherUpdate<'a> {
+    version: String,
+    asset: &'a GhAsset,
+    checksum: LauncherChecksum<'a>,
+}
+
+/// Bind both downloads to one stable, canonical release in this repository.
+fn newest_launcher(list: &[GhRelease]) -> Option<LauncherUpdate<'_>> {
+    let mine = selfupdate::version_of(&format!("launcher-v{LAUNCHER_VERSION}"))?;
+    list
         .iter()
-        .filter(|r| !r.draft)
-        .filter_map(|r| selfupdate::version_of(&r.tag_name).map(|v| (v, r)))
-        .max_by_key(|(v, _)| *v)?;
-    if Some(version) <= mine {
-        return None;
+        .filter(|r| !r.draft && !r.prerelease)
+        .filter_map(|r| {
+            let version = selfupdate::version_of(&r.tag_name)?;
+            if version <= mine {
+                return None;
+            }
+            let exact = |name: &str| {
+                let mut matches = r.assets.iter().filter(|a| a.name == name);
+                let asset = matches.next()?;
+                let expected = format!("{GTAHUB}/releases/download/{}/{name}", r.tag_name);
+                (matches.next().is_none() && asset.browser_download_url == expected).then_some(asset)
+            };
+            let asset = exact(selfupdate::ASSET)?;
+            if !(1..=selfupdate::MOST).contains(&asset.size) {
+                return None;
+            }
+            let checksum = match asset.digest.as_deref() {
+                Some(digest) => LauncherChecksum::Digest(selfupdate::sha_of(digest)?),
+                None => {
+                    let sidecar = exact(selfupdate::CHECKSUM)?;
+                    if !selfupdate::checksum_size(sidecar.size) {
+                        return None;
+                    }
+                    LauncherChecksum::Sidecar(sidecar)
+                }
+            };
+            let update = LauncherUpdate { version: r.tag_name.strip_prefix("launcher-v")?.into(), asset, checksum };
+            Some((version, update))
+        })
+        .max_by_key(|(version, _)| *version)
+        .map(|(_, update)| update)
+}
+
+async fn launcher_sha(checksum: LauncherChecksum<'_>) -> Result<String, String> {
+    let sidecar = match checksum {
+        LauncherChecksum::Digest(sha) => return Ok(sha),
+        LauncherChecksum::Sidecar(file) => file,
+    };
+    let mut response = project_client()?.get(&sidecar.browser_download_url).send().await.map_err(|e| e.to_string())?;
+    if response.status() != reqwest::StatusCode::OK || response.content_length().is_some_and(|n| n != sidecar.size) {
+        return Err("unexpected SHA256.txt response".into());
     }
-    let asset = r.assets.iter().find(|a| a.name == selfupdate::ASSET && a.digest.as_deref().and_then(selfupdate::sha_of).is_some())?;
-    Some((r.tag_name.trim_start_matches("launcher-v").to_string(), asset))
+    let mut bytes = Vec::with_capacity(sidecar.size as usize);
+    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
+        if bytes.len() + chunk.len() > sidecar.size as usize {
+            return Err("oversized SHA256.txt".into());
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    if bytes.len() != sidecar.size as usize {
+        return Err("incomplete SHA256.txt".into());
+    }
+    selfupdate::checksum_record(&bytes).ok_or_else(|| "invalid SHA256.txt".into())
+}
+
+#[test]
+fn only_stable_launcher_updates_with_matching_assets() {
+    let tag = "launcher-v1000.2.3";
+    let asset = |name: &str| GhAsset {
+        name: name.into(), size: 94, digest: None,
+        browser_download_url: format!("{GTAHUB}/releases/download/{tag}/{name}"),
+    };
+    let mut releases = [GhRelease {
+        tag_name: tag.into(), name: None, prerelease: false, draft: false,
+        published_at: None, body: None, html_url: String::new(),
+        assets: vec![asset(selfupdate::ASSET), asset(selfupdate::CHECKSUM)],
+    }];
+    assert!(matches!(newest_launcher(&releases).unwrap().checksum, LauncherChecksum::Sidecar(_)));
+    releases[0].draft = true;
+    assert!(newest_launcher(&releases).is_none());
+    releases[0].draft = false;
+    releases[0].prerelease = true;
+    assert!(newest_launcher(&releases).is_none());
+    releases[0].prerelease = false;
+    for i in [0, 1] {
+        let url = releases[0].assets[i].browser_download_url.clone();
+        releases[0].assets[i].browser_download_url = url.replace(tag, "launcher-v1000.2.4");
+        assert!(newest_launcher(&releases).is_none());
+        releases[0].assets[i].browser_download_url = url;
+    }
+    releases[0].assets[1].size = 999;
+    assert!(newest_launcher(&releases).is_none());
+    releases[0].assets[1].size = 94;
+    releases[0].assets[0].digest = Some("sha256:bad".into());
+    assert!(newest_launcher(&releases).is_none());
+    releases[0].assets.pop();
+    releases[0].assets[0].digest = Some(format!("sha256:{}", "ab".repeat(32)));
+    assert!(matches!(newest_launcher(&releases).unwrap().checksum, LauncherChecksum::Digest(_)));
 }
 
 /// Replaces this launcher with the newest one and starts it: see [`selfupdate`]. Never while the
@@ -3644,15 +3790,12 @@ async fn update_launcher(app: AppHandle) -> Result<(), String> {
         return Err("close the game first".into());
     }
     let releases = fetch_releases().await?;
-    let (version, asset) = newest_launcher(&releases).ok_or("no newer launcher")?;
-    if !selfupdate::from_our_releases(&asset.browser_download_url, GTAHUB) || asset.size > selfupdate::MOST {
-        return Err("unexpected download".into());
-    }
-    let want = asset.digest.as_deref().and_then(selfupdate::sha_of).ok_or("no SHA-256")?;
+    let LauncherUpdate { version, asset, checksum } = newest_launcher(&releases).ok_or("no newer launcher")?;
+    let want = launcher_sha(checksum).await?;
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
     let new = selfupdate::new_of(&program);
     let resp = project_client()?.get(&asset.browser_download_url).send().await.map_err(|e| e.to_string())?;
-    if !resp.status().is_success() {
+    if resp.status() != reqwest::StatusCode::OK || resp.content_length().is_some_and(|n| n != asset.size) {
         return Err(format!("download answered {}", resp.status()));
     }
     let mut file = tokio::fs::File::create(&new).await.map_err(|e| e.to_string())?;
@@ -3662,7 +3805,7 @@ async fn update_launcher(app: AppHandle) -> Result<(), String> {
         while let Some(chunk) = stream.next().await {
             let chunk = chunk.map_err(|e| e.to_string())?;
             done += chunk.len() as u64;
-            if done > selfupdate::MOST {
+            if done > asset.size {
                 return Err("unexpected download".into());
             }
             hasher.update(&chunk);
@@ -3674,7 +3817,7 @@ async fn update_launcher(app: AppHandle) -> Result<(), String> {
     .await;
     drop(file);
     let checked = got.and_then(|()| {
-        if hex::encode(hasher.finalize()) == want {
+        if done == asset.size && hex::encode(hasher.finalize()) == want {
             Ok(())
         } else {
             Err("the download does not match GTAHub's SHA-256: nothing was changed".to_string())
@@ -3746,6 +3889,7 @@ pub fn run() {
             cancel_prepare,
             preflight,
             install_provider,
+            ensure_pwsh,
             repair_runtime,
             give_default_picture,
             set_own_picture,
@@ -3884,7 +4028,7 @@ mod tests {
 
     #[test]
     fn experiments_come_from_the_script_set() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         let sets = experiments_of(script);
         assert!(sets.contains(&"fewer-threads".to_string()), "{sets:?}");
         assert!(!sets.contains(&"none".to_string()));
@@ -3893,7 +4037,7 @@ mod tests {
 
     #[test]
     fn pictures_map_to_the_script_arguments() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         assert_eq!(
             picture_args("1080p-fsr", script),
             ["-Console", "series-x", "-Picture", "1080p-fsr", "-FsrFrameGeneration", "-FrameGenerationStartOff", "-FsrFallback"]
@@ -3975,7 +4119,7 @@ mod tests {
         // Profiles: nothing they hold reaches V1.7; V1.8 takes the Play page's switches.
         assert!(!v17.profiles_useful() && v18.profiles_useful());
         // A version that reads the settings file (its own table) and uses the texture arguments.
-        let older = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let older = include_str!("testdata/play_amd_legacy.ps1");
         let f = script_facts(false, older);
         assert!(!f.settings_in_game && !f.texture_room_unused && !f.texture_reserve_unused && !f.launcher_switches);
         assert!(f.profiles_useful() && ScriptFacts::default().profiles_useful());
@@ -3996,7 +4140,7 @@ mod tests {
         let v18 = script_facts(true, V18_START);
         assert!(!v18.gpu_vendor && !v18.mfg_unlocker);
         // The real V1.8 start (this repository's script is the pre-beta.23 one): no GPU_VENDOR.
-        assert!(!script_facts(false, include_str!("../../../scripts/PLAY_AMD.ps1")).gpu_vendor);
+        assert!(!script_facts(false, include_str!("testdata/play_amd_legacy.ps1")).gpu_vendor);
     }
 
     #[test]
@@ -4091,7 +4235,7 @@ mod tests {
 
     #[test]
     fn ray_tracing_wins_and_prepares_its_first_starts() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         assert!(experiments_of(script).contains(&RT_SET.to_string()));
         let tag = "v0.2.0-beta.12";
         let mut c = Config { skip_preparation: true, experiment: "cap-20".into(), ..Default::default() };
@@ -4115,8 +4259,8 @@ mod tests {
     }
 
     #[test]
-    fn menu_values_match_the_launcher_script() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+    fn menu_values_match_the_legacy_launcher_script() {
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         for (key, values) in MENU_ALLOWED {
             assert!(script.contains(key), "{key} missing from PLAY_AMD.ps1");
             for v in values.iter().filter(|v| !v.is_empty()) {
@@ -4125,14 +4269,14 @@ mod tests {
         }
     }
 
-    /// The launcher's own table is the script's `$menuAllowed`, key for key and value for value:
+    /// The launcher's fallback table matches the legacy fixture's `$menuAllowed`, key for key and value for value:
     /// what the page saves is what a start applies (the runtime's F1 menu is tied to the same
     /// block by `every_value_the_menu_saves_is_one_the_launcher_takes`).
     #[test]
     fn should_hold_the_scripts_table_when_the_launcher_is_built() {
         use std::collections::BTreeSet;
         let sets = |t: settings::Table| t.into_iter().map(|(k, v)| (k, v.into_iter().collect::<BTreeSet<_>>())).collect::<BTreeMap<_, _>>();
-        let script = settings::table_of_script(include_str!("../../../scripts/PLAY_AMD.ps1"));
+        let script = settings::table_of_script(include_str!("testdata/play_amd_legacy.ps1"));
         assert!(script.len() >= 20, "{script:?}");
         assert_eq!(sets(settings::table_of(MENU_ALLOWED)), sets(script));
     }
@@ -4185,7 +4329,7 @@ mod tests {
 
     #[test]
     fn the_start_mode_names_its_set() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         let mut c = Config::default();
         assert_eq!(start_mode(&c, script), "normal");
         c.experiment = "cap-20".into();
@@ -4401,7 +4545,7 @@ mod tests {
 
     #[test]
     fn should_tell_a_beta23_package_by_its_number_or_its_folder_when_it_is_installed() {
-        let old = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let old = include_str!("testdata/play_amd_legacy.ps1");
         // By number: beta.23 and every later version.
         for tag in ["v0.2.0-beta.23", "v0.2.0-beta.24", "v0.2.0-beta.23.1", "v0.2.0", "v0.3.0-beta.1"] {
             assert!(self_contained_by(tag, false, old), "{tag}");
@@ -4429,7 +4573,7 @@ mod tests {
 
     #[test]
     fn should_treat_v1_releases_as_newer_and_self_contained_when_numbered_v1() {
-        let old = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let old = include_str!("testdata/play_amd_legacy.ps1");
         for tag in ["v1.0.0", "v1.0.0-rc1", "v1.0.0-rc.1", "v1.0.1", "v1.1.0", "v2.0.0"] {
             assert!(valid_tag(tag), "{tag}");
             assert!(self_contained_by(tag, false, old), "{tag}");
@@ -4464,7 +4608,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("victory-launcher-b23-layout-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let old = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let old = include_str!("testdata/play_amd_legacy.ps1");
         assert!(!self_contained("v0.2.0-beta.22", &dir, old));
         std::fs::create_dir_all(dir.join("shader-replace")).unwrap();
         assert!(self_contained("v0.2.0-beta.22", &dir, old));

@@ -92,7 +92,7 @@ Object.assign(STRINGS.es, {
   'nav.saves': 'Partidas', 'prep.compiling': 'Compilando pipelines (la parte larga): ', 'prep.cancel': 'Cancelar', 'prep.skip': 'Jugar sin esperar',
   'prep.cancelled': 'Preparación parada. Lo ya hecho se conserva y la próxima vez sigue desde ahí.', 'prep.anyway': 'Puedes jugar sin preparar: habrá más tirones mientras compila.',
   'defaults.given': 'Nuevo ajuste por defecto: imagen Series S + FSR (o la tuya con FSR) y generación de fotogramas 2X. Puedes cambiarlo cuando quieras.',
-  'pre.fsr': 'Faltan los archivos de AMD FSR: sin ellos no hay FSR ni generación de fotogramas. ¿Descargarlos ahora de la web oficial de AMD (se comprueban su firma y su SHA-256)? Si cancelas, el juego empieza sin FSR.',
+  'pre.fsr': 'Faltan los archivos de AMD FSR: sin ellos no hay FSR ni generación de fotogramas. ¿Descargarlos ahora desde GTAHub (se comprueba el SHA-256)? Si cancelas, el juego empieza sin FSR.',
   'pre.fgpic': 'La generación de fotogramas está en 2X, pero la imagen elegida no usa FSR y no se activará. ¿Cambiar la imagen a Series S + FSR? Si cancelas, el juego empieza con tu imagen y sin generación de fotogramas.',
   'pre.d3d12': 'Tu Windows 10 no llega a Shader Model 6.6 y el juego no puede dibujar. ¿Descargar D3D12Core.dll 1.614 de Microsoft (NuGet) en la carpeta de esta versión? Los archivos de Windows no se tocan.',
   'pre.d3d12.no': 'Sin ese archivo lo más probable es que el juego falle. ¿Continuar de todos modos?',
@@ -155,7 +155,7 @@ Object.assign(STRINGS.en, {
   'nav.saves': 'Saved games', 'prep.compiling': 'Compiling pipelines (the long part): ', 'prep.cancel': 'Cancel', 'prep.skip': 'Play without waiting',
   'prep.cancelled': 'Preparation stopped. What was done is kept and the next time goes on from there.', 'prep.anyway': 'You can play without preparing: expect more stutters while it compiles.',
   'defaults.given': 'New default: Series S + FSR picture (or your own FSR picture) and 2X frame generation. You can change it whenever you like.',
-  'pre.fsr': "AMD's FSR files are missing: without them there is no FSR and no frame generation. Download them now from AMD's official repository (signature and SHA-256 checked)? Cancel starts the game without FSR.",
+  'pre.fsr': "AMD's FSR files are missing: without them there is no FSR and no frame generation. Download them now from GTAHub (SHA-256 checked)? Cancel starts the game without FSR.",
   'pre.fgpic': 'Frame generation is set to 2X, but the chosen picture does not use FSR, so it will not turn on. Change the picture to Series S + FSR? Cancel starts with your picture and no frame generation.',
   'pre.d3d12': "Your Windows 10 stops below Shader Model 6.6 and the game cannot draw. Download Microsoft's D3D12Core.dll 1.614 (NuGet) into this version's folder? Windows' own files are not touched.",
   'pre.d3d12.no': 'Without that file the game will most likely fail. Continue anyway?',
@@ -457,6 +457,39 @@ function show(view) {
   if (view === 'mods') loadMods();
 }
 
+Object.assign(STRINGS.es, {
+  'pwsh.busy': 'Descargando y verificando PowerShell 7…',
+  'pwsh.retry': 'PowerShell 7 · Reintentar',
+  'pwsh.ready': 'PowerShell 7 está listo.',
+  'pwsh.error': 'No se pudo instalar PowerShell 7. Pulsa Reintentar. ',
+});
+Object.assign(STRINGS.en, {
+  'pwsh.busy': 'Downloading and verifying PowerShell 7…',
+  'pwsh.retry': 'PowerShell 7 · Retry',
+  'pwsh.ready': 'PowerShell 7 is ready.',
+  'pwsh.error': 'Could not install PowerShell 7. Click Retry. ',
+});
+
+// Startup, install and Play can overlap. Share one download and leave a retry control on failure.
+let shellTask = null, shellError = '';
+function ensureShell() {
+  if (state.platform === 'linux' || state.pwsh_ok) return Promise.resolve(state.pwsh_ok);
+  if (shellTask) return shellTask;
+  shellError = '';
+  shellTask = Promise.resolve().then(() => invoke('ensure_pwsh')).then((installed) => {
+    state.pwsh_ok = true;
+    if (installed) toast(t('pwsh.ready'), 'ok');
+    return true;
+  }).catch((e) => {
+    shellError = errText(e);
+    toast(t('pwsh.error') + shellError, 'err');
+    return false;
+  }).finally(() => { shellTask = null; renderChecks(); });
+  renderChecks();
+  return shellTask;
+}
+
+let starting = false;
 function renderChecks() {
   if (!state) return;
   const box = $('#checks'); box.replaceChildren();
@@ -466,7 +499,7 @@ function renderChecks() {
     // Linux (experimental): bash and umu-run start the game, under a Proton the launcher can find.
     ...(state.platform === 'linux'
       ? [[state.pwsh_ok, 'chk.runner', null], [!!state.proton, 'chk.proton', null]]
-      : [[state.pwsh_ok, 'chk.pwsh', null]]),
+      : [[state.pwsh_ok, state.pwsh_ok ? 'chk.pwsh' : shellTask ? 'pwsh.busy' : 'pwsh.retry', 'shell']]),
     [state.installed.length > 0, 'chk.version', 'versions'],
   ];
   const note = $('#own-note');
@@ -477,7 +510,12 @@ function renderChecks() {
     const c = document.createElement(!ok && go ? 'button' : 'div');
     c.className = `chip ${ok ? 'ok' : 'bad'}`;
     c.append(document.createElement('i'), document.createTextNode(t(key)));
-    if (!ok && go) c.onclick = () => show(go);
+    if (!ok && go === 'shell') {
+      c.disabled = !!shellTask;
+      c.onclick = ensureShell;
+      c.setAttribute('aria-busy', String(c.disabled));
+      if (shellError) c.title = shellError;
+    } else if (!ok && go) c.onclick = () => show(go);
     box.append(c);
   }
   const sel = $('#play-version'); const keep = state.config.selected; sel.replaceChildren();
@@ -485,7 +523,8 @@ function renderChecks() {
   if (!tags.length) { const o = new Option(t('noVersion'), ''); sel.append(o); }
   for (const tag of tags) sel.append(new Option(versionLabel(tag), tag));
   if (tags.includes(keep)) sel.value = keep;
-  $('#btn-play').disabled = preparing || !(state.game_ok && state.pwsh_ok && (state.platform !== 'linux' || state.proton) && tags.length);
+  const runnerReady = state.platform === 'linux' ? state.pwsh_ok && state.proton : !shellTask;
+  $('#btn-play').disabled = preparing || starting || !(state.game_ok && runnerReady && tags.length);
   renderRollback();
 }
 
@@ -703,7 +742,11 @@ function renderReleases() {
 
 async function loadReleases() {
   try { releases = await invoke('list_releases'); renderReleases(); showNewVersion(); }
-  catch (e) { toast(t('netErr') + e, 'err'); }
+  catch (e) {
+    const list = $('#release-list');
+    if (!releases.length) list.textContent = t('netErr') + String(e);
+    toast(t('netErr') + e, 'err');
+  }
 }
 
 async function install(tag) {
@@ -711,9 +754,8 @@ async function install(tag) {
   try {
     state = await invoke('install_release', { tag });
     await saveConfig({ selected: tag });
-    // Without the game folder or PowerShell there is nothing to prepare yet: PLAY does it later.
-    if (isV22(tag) && state.game_ok && state.pwsh_ok && !(await invoke('prepare_status', { tag })).prepared) {
-      if (preparing) return;
+    if (isV22(tag) && state.game_ok && !(await invoke('prepare_status', { tag })).prepared) {
+      if (!(await ensureShell()) || preparing || starting) return;
       show('play');
       preparing = true;
       $('#btn-play').disabled = true;
@@ -722,6 +764,7 @@ async function install(tag) {
       $('#prep-tail').hidden = true;
       showPrep(t('prep.start'), null, tag);
       try {
+        if (!(await ensureRuntime(tag))) { showPrep(t('pre.rtblock'), 0); return; }
         await invoke('prepare_version', { tag });
       } catch (e) {
         showPrep(String(e) === 'cancelled' ? t('prep.cancelled') : t('prep.fail') + errText(e), 0);
@@ -729,7 +772,7 @@ async function install(tag) {
       } finally {
         preparing = false;
         $('#prep-cancel').hidden = true;
-        $('#btn-play').disabled = false;
+        renderChecks();
       }
     }
     toast(`${versionLabel(tag)} ✓`, 'ok');
@@ -970,11 +1013,25 @@ async function settle(tag, why) {
   return await ask(t(`pre.${why}`));
 }
 
+async function ensureRuntime(tag) {
+  for (;;) {
+    const slow = setTimeout(() => toast(t('pre.fetching'), 'ok'), 1500);
+    try {
+      if (await invoke('repair_runtime', { tag })) toast(t('pre.fetched'), 'ok');
+      return true;
+    } catch (e) {
+      clearTimeout(slow);
+      if (!(await ask(t('pre.rtretry') + errText(e)))) { toast(t('pre.rtblock'), 'err'); return false; }
+    } finally { clearTimeout(slow); }
+  }
+}
+
 let skipPrep = false;
 // The unsupported-GPU question is asked once per launcher session; the answer lets the player go on.
 let gpuAccepted = false;
 async function startGame(tag, skip = false) {
-  if (!tag || preparing) return;
+  if (!tag || preparing || starting) return;
+  starting = true;
   if (isV22(tag)) skip = false;
   $('#prep-skip').hidden = isV22(tag);
   const btn = $('#btn-play'); btn.disabled = true;
@@ -983,6 +1040,7 @@ async function startGame(tag, skip = false) {
     await invoke('stop_background_prepare').catch(() => {});
     // The file as it is now (the F1 menu may have saved since this page was drawn): nothing is written here.
     await refreshState();
+    if (!(await ensureShell())) return;
     // The checks before a start: all warnings (shown above the button), except a game already running.
     if ((await loadPreplay()).some((c) => c.level === 'block')) { toast(t('pp.running.block'), 'err'); return; }
     if (preplay.some((c) => c.code === 'gpu' && c.level === 'warn') && !gpuAccepted) {
@@ -990,24 +1048,8 @@ async function startGame(tag, skip = false) {
       gpuAccepted = true;
     }
     let dlls = preplay.find((c) => c.code === 'dlls' && c.level === 'warn');
-    // Launcher 1.4.1: V2.0's ZIP lacks AMD's FSR and Microsoft's D3D12Core; they are fetched from
-    // their makers (pinned SHA-256) before asking anything. Only what is still missing is asked about.
-    // V2.2 on: every runtime file (D3D12Core, SDL3, Intel XeSS, VC++, FSR or Streamline) is fetched
-    // and checked before PLAY; if a download fails the start is blocked, with a retry.
     if (isV22(tag)) {
-      for (;;) {
-        // Said only when something is really being fetched: with nothing missing the answer is immediate.
-        const slow = setTimeout(() => toast(t('pre.fetching'), 'ok'), 1500);
-        try {
-          const fetched = await invoke('repair_runtime', { tag });
-          clearTimeout(slow);
-          if (fetched) toast(t('pre.fetched'), 'ok');
-          break;
-        } catch (e) {
-          clearTimeout(slow);
-          if (!(await ask(t('pre.rtretry') + errText(e)))) { toast(t('pre.rtblock'), 'err'); return; }
-        }
-      }
+      if (!(await ensureRuntime(tag))) return;
       await loadPreplay();
       dlls = preplay.find((c) => c.code === 'dlls' && c.level === 'warn');
     }
@@ -1051,7 +1093,7 @@ async function startGame(tag, skip = false) {
     const rtPrep = await invoke('play', { tag, prepared, safe });
     toast(rtPrep ? t('rtPreparing') : t('started'), 'ok');
   } catch (e) { toast(errText(e), 'err'); }
-  finally { renderRollback(); setTimeout(() => { btn.disabled = false; renderChecks(); }, 4000); }
+  finally { renderRollback(); setTimeout(() => { starting = false; renderChecks(); }, 4000); }
 }
 
 $('#prep-cancel').onclick = () => invoke('cancel_prepare');
@@ -1347,6 +1389,7 @@ async function findTables(loud) {
   if (state.tables_needed && !state.tables_ok) await findTables(false);
   renderSettings(); applyLang();
   if (gave) toast(t('defaults.given'), 'ok');
+  ensureShell();
   checkUpdate();
   loadExperiments();
   loadReleases();
@@ -1843,9 +1886,9 @@ async function loadMods() {
   try { renderMods(await invoke('mods_state')); } catch (e) { toast(String(e), 'err'); }
   loadWebMods();
 }
-// The community list of portwatch-vi.xyz (kept up to date by its owner), downloaded from each mod's GTAHub release.
-Object.assign(STRINGS.es, { 'wm.title': 'Mods de la comunidad', 'wm.intro': 'Lista de portwatch-vi.xyz, que se actualiza sola. Cada mod se descarga de su propio GTAHub, con la suma SHA-256 comprobada, a la carpeta del launcher (no se mete en el juego solo).', 'wm.warn': 'Son programas de terceros, no míos: mira su código antes de usarlos. No están probados en VIctory-AMD salvo que lo ponga.', 'wm.refresh': 'Actualizar lista', 'wm.site': 'Abrir la web', 'wm.download': 'Descargar', 'wm.update': 'Actualizar', 'wm.open': 'Abrir carpeta', 'wm.remove': 'Quitar', 'wm.source': 'Código', 'wm.installed': 'Descargado: {tag}', 'wm.works': 'Funciona en: {list}', 'wm.offline': 'sin conexión: copia guardada', 'wm.updated': 'actualizada {when}', 'wm.empty': 'No hay mods en la lista.', 'wm.done': '{name} descargado.' });
-Object.assign(STRINGS.en, { 'wm.title': 'Community mods', 'wm.intro': "List from portwatch-vi.xyz, which updates by itself. Each mod is downloaded from its own GTAHub with its SHA-256 checked, into the launcher's folder (it is not put into the game for you).", 'wm.warn': 'These are third-party programs, not mine: read their code before using them. Not tested on VIctory-AMD unless it says so.', 'wm.refresh': 'Refresh list', 'wm.site': 'Open the site', 'wm.download': 'Download', 'wm.update': 'Update', 'wm.open': 'Open folder', 'wm.remove': 'Remove', 'wm.source': 'Source', 'wm.installed': 'Downloaded: {tag}', 'wm.works': 'Works on: {list}', 'wm.offline': 'offline: saved copy', 'wm.updated': 'updated {when}', 'wm.empty': 'No mods in the list.', 'wm.done': '{name} downloaded.' });
+// Local entries from the retired community catalog.
+Object.assign(STRINGS.es, { 'wm.title': 'Mods de la comunidad', 'wm.intro': 'El catálogo de la comunidad ya no está disponible.', 'wm.warn': 'Son programas de terceros, no míos: mira su código antes de usarlos. No están probados en VIctory-AMD salvo que lo ponga.', 'wm.refresh': 'Actualizar lista', 'wm.site': 'Abrir la web', 'wm.download': 'Descargar', 'wm.update': 'Actualizar', 'wm.open': 'Abrir carpeta', 'wm.remove': 'Quitar', 'wm.source': 'Código', 'wm.installed': 'Descargado: {tag}', 'wm.works': 'Funciona en: {list}', 'wm.offline': 'sin conexión: copia guardada', 'wm.updated': 'actualizada {when}', 'wm.empty': 'No hay mods en la lista.', 'wm.done': '{name} descargado.' });
+Object.assign(STRINGS.en, { 'wm.title': 'Community mods', 'wm.intro': "The community catalog is no longer available.", 'wm.warn': 'These are third-party programs, not mine: read their code before using them. Not tested on VIctory-AMD unless it says so.', 'wm.refresh': 'Refresh list', 'wm.site': 'Open the site', 'wm.download': 'Download', 'wm.update': 'Update', 'wm.open': 'Open folder', 'wm.remove': 'Remove', 'wm.source': 'Source', 'wm.installed': 'Downloaded: {tag}', 'wm.works': 'Works on: {list}', 'wm.offline': 'offline: saved copy', 'wm.updated': 'updated {when}', 'wm.empty': 'No mods in the list.', 'wm.done': '{name} downloaded.' });
 async function loadWebMods() {
   const box = $('#wm-list'); if (!box) return;
   let list, have;
@@ -2112,14 +2155,14 @@ Object.assign(STRINGS.es, {
   'nv.upscaler': 'Escalado: DLSS / FSR',
   'nv.upscaler.note': 'Con los archivos de DLSS el juego escala con DLSS («Calidad» = DLAA nativo); sin ellos, con FSR. El modo (DLAA, Calidad… Ultra rendimiento) y la nitidez NIS se eligen en el menú F1.',
   'nv.upscaler.nodlss': 'Tu tarjeta no tiene DLSS (hace falta una RTX): el juego escala con FSR.',
-  'nv.dlss.ok': 'DLSS {v} instalado y comprobado.', 'nv.dlss.partial': 'DLSS está incompleto (falta la generación de fotogramas o Streamline): descárgalo para completarlo.',
-  'nv.dlss.missing': 'DLSS no está instalado: el juego usará FSR.', 'nv.dlss.get': 'Descargar DLSS (NVIDIA)', 'nv.dlss.again': 'Descargar DLSS otra vez', 'nv.license': 'Licencia de NVIDIA',
-  'nv.dlss.ask': 'Se descargarán los archivos oficiales de NVIDIA (DLSS, DLSS Frame Generation y Streamline {v}, unos 36 MB) desde el GTAHub de NVIDIA a la carpeta «dlss» de esta versión. Este proyecto no los reparte: son de NVIDIA y se usan bajo su licencia NVIDIA RTX SDKs (se guarda una copia junto a ellos; «Licencia de NVIDIA» la abre). Cada archivo se comprueba con su SHA-256 antes de colocarlo.\n\n¿Aceptas la licencia de NVIDIA y quieres descargarlos?',
-  'nv.dlss.down': 'Descargando de NVIDIA… {pct} %', 'nv.dlss.install': 'Comprobado; colocando los archivos…', 'nv.dlss.done': 'DLSS instalado y comprobado.', 'nv.dlss.fail': 'No se pudo instalar DLSS: ',
+  'nv.dlss.ok': 'DLSS {v} instalado y comprobado.', 'nv.dlss.partial': 'DLSS está incompleto (falta la generación de fotogramas o Streamline): importa el ZIP de NVIDIA.',
+  'nv.dlss.missing': 'DLSS no está instalado: el juego usará FSR.', 'nv.dlss.get': 'Importar ZIP de NVIDIA', 'nv.dlss.again': 'Volver a importar DLSS', 'nv.license': 'Licencia de NVIDIA',
+  'nv.dlss.ask': 'Guarda el archivo oficial streamline-2.14.16.zip en Descargas. El launcher comprueba el ZIP, las DLL y las licencias por SHA-256. ¿Aceptas la licencia de NVIDIA y quieres importar DLSS y Streamline {v}?',
+  'nv.dlss.down': 'Verificando el archivo de NVIDIA…', 'nv.dlss.install': 'Comprobado; colocando los archivos…', 'nv.dlss.done': 'DLSS instalado y comprobado.', 'nv.dlss.fail': 'No se pudo instalar DLSS: ',
   'nv.fg.': 'La del menú F1 (recomendado)', 'nv.fg.off': 'Apagada', 'nv.fg.dlss': 'DLSS Frame Generation 2X', 'nv.fg.mfg': 'DLSS multi-frame 4X (RTX 50)', 'nv.fg.fsr': 'AMD FSR Frame Generation 2X',
   'nv.fg.note.': 'El juego usa lo elegido en su menú F1.',
   'nv.fg.note.off': 'Sin generación de fotogramas: menos latencia.',
-  'nv.fg.note.dlss': 'Necesita el escalado DLSS (descárgalo arriba) y unos 40 FPS reales para verse bien.',
+  'nv.fg.note.dlss': 'Necesita el escalado DLSS y unos 40 FPS reales para verse bien.',
   'nv.fg.note.mfg': 'Hasta 3 imágenes generadas por cada real (serie RTX 50). Necesita DLSS; con menos de 50 FPS reales puede verse con fallos.',
   'nv.fg.note.fsr': 'Tu tarjeta no tiene DLSS Frame Generation (es de RTX 40 en adelante): se usa la de AMD FSR, que funciona en RTX 20/30.',
   'nv.fg.note.nogen': ' Esta versión no deja elegir el generador desde aquí: si en F1 hay otro, se usa ese.',
@@ -2138,14 +2181,14 @@ Object.assign(STRINGS.en, {
   'nv.upscaler': 'Upscaler: DLSS / FSR',
   'nv.upscaler.note': 'With the DLSS files the game upscales with DLSS ("Quality" = native DLAA); without them, with FSR. The mode (DLAA, Quality… Ultra performance) and NIS sharpening are chosen in the F1 menu.',
   'nv.upscaler.nodlss': 'Your card has no DLSS (it needs an RTX): the game upscales with FSR.',
-  'nv.dlss.ok': 'DLSS {v} installed and checked.', 'nv.dlss.partial': 'DLSS is incomplete (frame generation or Streamline missing): download it to complete it.',
-  'nv.dlss.missing': 'DLSS is not installed: the game will use FSR.', 'nv.dlss.get': 'Download DLSS (NVIDIA)', 'nv.dlss.again': 'Download DLSS again', 'nv.license': 'NVIDIA licence',
-  'nv.dlss.ask': "NVIDIA's official files (DLSS, DLSS Frame Generation and Streamline {v}, about 36 MB) will be downloaded from NVIDIA's GTAHub into this version's \"dlss\" folder. This project does not redistribute them: they are NVIDIA's and are used under the NVIDIA RTX SDKs licence (a copy is kept beside them; \"NVIDIA licence\" opens it). Each file is checked against its SHA-256 before it is put in place.\n\nDo you accept NVIDIA's licence and want to download them?",
-  'nv.dlss.down': 'Downloading from NVIDIA… {pct} %', 'nv.dlss.install': 'Checked; putting the files in place…', 'nv.dlss.done': 'DLSS installed and checked.', 'nv.dlss.fail': 'DLSS could not be installed: ',
+  'nv.dlss.ok': 'DLSS {v} installed and checked.', 'nv.dlss.partial': 'DLSS is incomplete (frame generation or Streamline missing): import the NVIDIA ZIP.',
+  'nv.dlss.missing': 'DLSS is not installed: the game will use FSR.', 'nv.dlss.get': 'Import NVIDIA ZIP', 'nv.dlss.again': 'Import DLSS again', 'nv.license': 'NVIDIA licence',
+  'nv.dlss.ask': 'Save the official streamline-2.14.16.zip in Downloads. The launcher checks the ZIP, DLLs and licences with SHA-256. Do you accept the NVIDIA licence and want to import DLSS and Streamline {v}?',
+  'nv.dlss.down': 'Verifying NVIDIA archive…', 'nv.dlss.install': 'Checked; putting the files in place…', 'nv.dlss.done': 'DLSS installed and checked.', 'nv.dlss.fail': 'DLSS could not be installed: ',
   'nv.fg.': 'The F1 menu’s (recommended)', 'nv.fg.off': 'Off', 'nv.fg.dlss': 'DLSS Frame Generation 2X', 'nv.fg.mfg': 'DLSS multi-frame 4X (RTX 50)', 'nv.fg.fsr': 'AMD FSR Frame Generation 2X',
   'nv.fg.note.': 'The game uses what its F1 menu says.',
   'nv.fg.note.off': 'No frame generation: lower latency.',
-  'nv.fg.note.dlss': 'Needs DLSS upscaling (download it above) and about 40 real FPS to look right.',
+  'nv.fg.note.dlss': 'Needs DLSS upscaling and about 40 real FPS to look right.',
   'nv.fg.note.mfg': 'Up to 3 generated pictures per real one (RTX 50 series). Needs DLSS; below 50 real FPS it can show artefacts.',
   'nv.fg.note.fsr': "Your card has no DLSS Frame Generation (RTX 40 and newer): AMD FSR's is used, which works on RTX 20/30.",
   'nv.fg.note.nogen': ' This version does not let the launcher pick the generator: if F1 has another one, that one is used.',
@@ -2191,6 +2234,7 @@ function renderGpu() {
     st.textContent = fill(t(`nv.dlss.${g.dlss}`), { v: g.dlss_version }); st.className = `nv-status ${g.dlss === 'ok' ? 'ok' : 'bad'}`;
     $('#nv-dlss-get').textContent = t(g.dlss === 'ok' ? 'nv.dlss.again' : 'nv.dlss.get');
   }
+  $('#nv-dlss-get').hidden = !rtx || !isV22(state.config.selected);
   $('#nv-dlss-get').disabled = dlssBusy;
   // Frame generation: what this card offers.
   const fg = $('#nv-fg'); const choices = g.nv_fg_choices || [''];
@@ -2240,8 +2284,8 @@ $('#nv-dlss-get').onclick = async () => {
 T.event.listen('dlss-progress', ({ payload: p }) => {
   if (!dlssBusy) return;
   const pct = p.total ? Math.min(100, (p.done / p.total) * 100) : 0;
-  $('#nv-dlss-bar').firstChild.style.width = `${p.stage === 'download' ? pct : 100}%`;
-  $('#nv-dlss-status').textContent = p.stage === 'download' ? fill(t('nv.dlss.down'), { pct: pct.toFixed(0) }) : t('nv.dlss.install');
+  $('#nv-dlss-bar').firstChild.style.width = `${p.stage === 'verify' ? pct : 100}%`;
+  $('#nv-dlss-status').textContent = p.stage === 'verify' ? t('nv.dlss.down') : t('nv.dlss.install');
 });
 
 async function nvProfile(action, btn) {

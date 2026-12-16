@@ -1,5 +1,11 @@
 # Verified test record
 
+## 2026-12-16 · Launcher 1.7.2 on Windows x64
+
+Based on f36d312. After 11 initial failures, the legacy parser tests now use a synthetic historical script and the NVIDIA status check rejects incorrect file sizes. The final offline Cargo library run passed 253 tests, with 9 ignored. JavaScript syntax and simulated retry checks passed.
+
+Separate ignored tests passed during development. The GTAHub test installed V2.4.0, checked the executable, repaired all eight missing or damaged runtime DLLs from cache, then recovered a missing FSR DLL after removing that cache and retained the test settings (101.27 s). The local Streamline 2.14.16 import passed. PowerShell 7.7.1 was unpacked and executed from the four local release parts. No fresh VC++ installation, gameplay or GPU compatibility test was performed.
+
 ## 2026-12-16 · GTAHub download verification
 
 The Windows test build of launcher 1.7.1 downloaded the four V2.4.0 assets and installed the engine in a fresh profile. The concatenated ZIP matched SHA-256 `b02963f4b084e674087864ac97f774028cc7dbe97bbffaa8ea0151ea9048b840`. The installed executable matched SHA-256 `66268d7dfc09e19093f3befa908aad7b6cf305d33fcaf890a3e593bb47e63348`. Installation was checked separately from gameplay.

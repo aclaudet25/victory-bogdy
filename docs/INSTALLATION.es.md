@@ -1,6 +1,6 @@
 # Instalar V2.4.0 desde GTAHub
 
-**[Descargar Launcher 1.7.1 para Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.1/VIctory-Bogdy-Launcher.exe)**
+**[Descargar Launcher 1.7.2 para Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.2/VIctory-Bogdy-Launcher.exe)**
 
 ## Instalación manual
 

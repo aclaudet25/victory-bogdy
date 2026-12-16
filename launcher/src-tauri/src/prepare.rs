@@ -491,7 +491,7 @@ mod tests {
 
     #[test]
     fn a_normal_start_is_prepared_with_the_scripts_defaults() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         let guard = ("VICTORY_LOOP_GUARD".to_string(), "0".to_string());
         let normal = run_switches(script, "normal").unwrap();
         assert!(normal.contains(&guard) && normal.iter().any(|(k, _)| k == "VICTORY_BVH_SKIP"), "{normal:?}");
@@ -506,7 +506,7 @@ mod tests {
 
     #[test]
     fn switches_come_from_the_script() {
-        let script = include_str!("../../../scripts/PLAY_AMD.ps1");
+        let script = include_str!("testdata/play_amd_legacy.ps1");
         let rt = switches_of(script, "rt-lite").expect("rt-lite set");
         assert!(rt.contains(&("VICTORY_RT_NATIVE".into(), "1".into())), "{rt:?}");
         assert!(rt.contains(&("VICTORY_BVH_HELD_MB".into(), "1536".into())), "{rt:?}");

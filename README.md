@@ -2,11 +2,11 @@
 
 # VIctory Bogdy · V2.4.0
 
-## [Download Launcher 1.7.1 for Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.1/VIctory-Bogdy-Launcher.exe)
+## [Download Launcher 1.7.2 for Windows x64](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/download/launcher-v1.7.2/VIctory-Bogdy-Launcher.exe)
 
 The launcher downloads, joins and verifies V2.4.0 automatically. You only need `VIctory-Bogdy-Launcher.exe`.
 
-[Español](README.es.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Support](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Release notes](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.1)
+[Español](README.es.md) · [Discord](https://discord.gg/Q2qbVBvW9c) · [Ko-fi](https://ko-fi.com/bybogdy) · [Support](https://git.gtahub.st/ByBogdy/victory-bogdy/issues) · [Release notes](https://git.gtahub.st/ByBogdy/victory-bogdy/releases/tag/launcher-v1.7.2)
 
 ### Getting started
 
@@ -17,7 +17,7 @@ The launcher downloads, joins and verifies V2.4.0 automatically. You only need `
 
 ### Requirements and compatibility
 
-Windows x64, PowerShell 7, Visual C++ Redistributable x64 and a CPU with AVX2, BMI2 and FMA. Tested on AMD Radeon. NVIDIA is experimental and this launcher does not download DLSS. No game files are included. Back up your saves before updating.
+Windows x64 and a CPU with AVX2, BMI2 and FMA. Tested on AMD Radeon. No game files are included. Back up your saves before updating.
 
 [Quick start](docs/QUICK_START.en.md) · [Manual installation](docs/INSTALLATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
@@ -28,3 +28,7 @@ Join [Discord](https://discord.gg/Q2qbVBvW9c) to share results or [support devel
 ---
 
 [Launcher](launcher/) · [V2.4.0](https://git.gtahub.st/ByBogdy/victory-bogdy/src/tag/v2.4.0) · [GPL-3.0](LICENSE) · [Credits](docs/PROVENANCE.md)
+
+The launcher downloads portable PowerShell 7 from GTAHub if needed. V2.4.0 includes Intel XeSS, XeSS-FG, XeLL, AMD FSR, SDL3 and Direct3D 12. Before preparation or play it checks all eight DLLs by SHA-256. Missing or damaged files are restored from the verified ZIP, which is downloaded again if necessary. Windows may request permission to install Visual C++ x64.
+
+NVIDIA remains experimental. DLSS is optional. If you have the official `streamline-2.14.16.zip` archive, put it in Downloads for verification and import when NVIDIA is selected. The launcher does not download this SDK.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! V2.4.0 bundles FSR, SDL3 and XeSS. Reuse verified local archives only.
+//! Restore V2.4.0 dependencies from the pinned GTAHub release.
 //! Microsoft prerequisites retain their own signature and digest checks.
 //! - Microsoft's Direct3D 12 runtime (Agility SDK 1.614.1) for Windows 10,
 //!   whose own stops below shader model 6.6: from Microsoft's NuGet package,
@@ -104,6 +104,10 @@ fn at_least(tag: &str, min: (u64, u64, u64)) -> bool {
 /// Whether the launcher should fetch the runtime of `tag` before a start, for the card
 /// `vendor` ("AMD" or "NVIDIA") chosen on the Play page.
 pub fn runtime_repair_needed(tag: &str, version: &Path, vendor: &str) -> bool {
+    if tag == crate::ENGINE {
+        return vc_runtime_missing(version) || !missing_base(version).is_empty()
+            || (vendor == "NVIDIA" && !nv_ready(version) && crate::nvidia::verified_archive_available());
+    }
     if is_v22_or_later(tag) {
         v22_runtime_missing(version, vendor)
     } else {
@@ -113,6 +117,14 @@ pub fn runtime_repair_needed(tag: &str, version: &Path, vendor: &str) -> bool {
 
 /// Fetches what `tag` lacks for `vendor` (see [`runtime_repair_for`]).
 pub async fn install_runtime(client: &reqwest::Client, tag: &str, version: &Path, vendor: &str) -> Result<(), String> {
+    if tag == crate::ENGINE {
+        install_vc_runtime(client, version).await?;
+        repair_base(version).await?;
+        if vendor == "NVIDIA" && !nv_ready(version) && crate::nvidia::verified_archive_available() {
+            crate::nvidia::repair(version).await?;
+        }
+        return Ok(());
+    }
     if is_v22_or_later(tag) {
         install_v22_runtime(client, version, vendor).await
     } else {
@@ -170,6 +182,59 @@ pub fn v22_pins(vendor: &str) -> Vec<(&'static str, &'static str)> {
 }
 
 const V20_FSR_DIR_NAMES: [&str; 3] = ["fsr/amd_fidelityfx_loader_dx12.dll", "fsr/amd_fidelityfx_upscaler_dx12.dll", "fsr/amd_fidelityfx_framegeneration_dx12.dll"];
+
+// V2.4.0 ships FSR and XeSS for every GPU. DLSS is optional.
+fn missing_base(version: &Path) -> Vec<(&'static str, &'static str)> {
+    v22_pins("AMD").into_iter().filter(|(name, hash)| !file_ok(&version.join(name), hash)).collect()
+}
+
+fn nv_ready(version: &Path) -> bool {
+    V22_NVIDIA_FILES.iter().all(|pin| file_ok(&version.join(pin.name), pin.sha256))
+}
+
+/// A failed download never removes a working library or replaces user settings.
+async fn repair_base(version: &Path) -> Result<(), String> {
+    let missing = missing_base(version);
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let root = version.parent().ok_or("Missing versions directory")?;
+    let archive = root.join(format!("{}.zip", crate::ZIP_SHA));
+    if !file_ok(&archive, crate::ZIP_SHA) {
+        let temp = root.join(format!(".repair-{}", std::process::id()));
+        std::fs::create_dir(&temp).map_err(|e| format!("GTAHub repair: {e}"))?;
+        let part = temp.join("engine.zip.part");
+        let result = crate::download_engine(&crate::pinned_engine(), &part, |_, _| {}).await;
+        let result = result.and_then(|_| std::fs::rename(&part, &archive).map_err(|e| e.to_string()));
+        let _ = std::fs::remove_file(&part);
+        let _ = std::fs::remove_dir(&temp);
+        result?;
+    }
+    let version = version.to_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = std::fs::File::open(archive).map_err(|e| e.to_string())?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+        for (name, hash) in missing {
+            let path = version.join(name);
+            let dir = path.parent().ok_or("Invalid library path")?;
+            if dir.is_symlink() || path.is_symlink() {
+                return Err(format!("Unexpected link: {name}"));
+            }
+            let mut data = Vec::new();
+            zip.by_name(name).map_err(|e| format!("{name}: {e}"))?.take(96 << 20)
+                .read_to_end(&mut data).map_err(|e| e.to_string())?;
+            if sha256(&data) != hash {
+                return Err(format!("{name}: SHA-256 mismatch"));
+            }
+            crate::game_blocks_versions()?;
+            write_runtime(&path, &data, true)?;
+            if !file_ok(&path, hash) {
+                return Err(format!("Verification failed: {name}"));
+            }
+        }
+        Ok(())
+    }).await.map_err(|e| e.to_string())?
+}
 
 /// Takes away pinned files whose contents are not the pinned ones, so a repair cannot reuse them.
 fn remove_mismatched(version: &Path, vendor: &str) {
@@ -360,6 +425,10 @@ async fn fetch_download(client: &reqwest::Client, url: &str, hash: &str) -> Resu
 }
 
 fn save_runtime(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    write_runtime(path, bytes, false)
+}
+
+fn write_runtime(path: &Path, bytes: &[u8], replace: bool) -> Result<(), String> {
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT_PART: AtomicU64 = AtomicU64::new(0);
@@ -370,7 +439,7 @@ fn save_runtime(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let result = file.write_all(bytes);
     drop(file);
     let result = result.and_then(|_| {
-        if file_present(path) {
+        if !replace && file_present(path) {
             Ok(())
         } else {
             std::fs::rename(&part, path)

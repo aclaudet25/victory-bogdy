@@ -128,7 +128,10 @@ pub fn mfg_unlocker_file(version: &Path) -> PathBuf {
 /// NVIDIA Streamline, official NVIDIA release (MIT licence; the DLSS libraries
 /// inside are under the NVIDIA RTX SDKs licence).
 pub const STREAMLINE_TAG: &str = "v2.14.16";
-pub const DLSS_UNAVAILABLE: &str = "NVIDIA Streamline and DLSS are not bundled with V2.4.0. External SDK downloads are disabled.";
+pub const DLSS_UNAVAILABLE: &str = "Place the official streamline-2.14.16.zip in Downloads, then retry.";
+const SDK_ARCHIVE: &str = "streamline-2.14.16.zip";
+const SDK_SIZE: u64 = 276_016_170;
+const SDK_SHA: &str = "32041e51db0cab709a271b72a352281b690c2abbd669a827809401a5dd23956b";
 
 /// A file of the archive: its entry, the name it gets in the `dlss` folder, size and SHA-256.
 pub struct Pinned {
@@ -158,14 +161,12 @@ pub fn dlss_dir(version: &Path) -> PathBuf {
     version.join("dlss")
 }
 
-/// "ok" (every pinned file there at its size), "partial" (DLSS upscaling's library there, but not
-/// all of them) or "missing". The runtime checks pinned DLL hashes before play.
+/// Fast display only. Repair and launch verify the actual contents.
 pub fn dlss_status(version: &Path) -> &'static str {
-    let dir = dlss_dir(version);
-    let fine = |p: &Pinned| std::fs::metadata(dir.join(p.name)).is_ok_and(|m| m.is_file() && m.len() == p.size);
-    if FILES.iter().all(fine) {
+    let files = crate::providers::V22_NVIDIA_FILES;
+    if files.iter().all(|p| version.join(p.name).metadata().is_ok_and(|m| m.is_file() && m.len() == p.size)) {
         "ok"
-    } else if FILES.iter().take(1).all(fine) {
+    } else if files.iter().any(|p| version.join(p.name).metadata().is_ok_and(|m| m.is_file() && m.len() == p.size)) {
         "partial"
     } else {
         "missing"
@@ -269,9 +270,93 @@ const HEADER_ROOM: u64 = 30 + 1024;
 
 pub type Report<'a> = &'a (dyn Fn(&'static str, u64, u64) + Send + Sync);
 
-/// Leave installed files and staging directories untouched when the SDK is unavailable.
-pub async fn install_dlss(_client: reqwest::Client, _version: PathBuf, _report: Report<'_>, _before_swap: &(dyn Fn() -> Result<(), String> + Send + Sync)) -> Result<(), String> {
-    Err(DLSS_UNAVAILABLE.into())
+fn archives() -> impl Iterator<Item = PathBuf> {
+    let cache = crate::launcher_dir().ok().map(|dir| dir.join("downloads"));
+    let downloads = std::env::var_os("USERPROFILE").map(|dir| PathBuf::from(dir).join("Downloads"));
+    [cache, downloads].into_iter().flatten().filter(|dir| dir.is_absolute()).map(|dir| dir.join(SDK_ARCHIVE))
+}
+
+pub fn verified_archive_available() -> bool {
+    // An unfinished or unrelated download must not block base installation.
+    archives().any(|path| path.metadata().is_ok_and(|m| m.len() == SDK_SIZE)
+        && crate::providers::file_ok(&path, SDK_SHA))
+}
+
+fn archive_available() -> bool {
+    archives().any(|path| path.is_file())
+}
+
+/// Check the entire archive and each selected member. Nothing from the ZIP controls
+/// the destination paths. In particular, never extract the SDK development tools.
+fn read_sdk(paths: impl Iterator<Item = PathBuf>, version: &Path) -> Result<Vec<(&'static str, Vec<u8>)>, String> {
+    let mut error = DLSS_UNAVAILABLE.to_string();
+    for path in paths.filter(|path| path.is_file()) {
+        if !path.metadata().is_ok_and(|m| m.len() == SDK_SIZE) || !crate::providers::file_ok(&path, SDK_SHA) {
+            error = format!("{SDK_ARCHIVE}: size or SHA-256 mismatch");
+            continue;
+        }
+        let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+        let mut changes = Vec::new();
+        for pin in crate::providers::V22_NVIDIA_FILES {
+            if crate::providers::file_ok(&version.join(pin.name), pin.sha256) {
+                continue;
+            }
+            let member = zip.by_name(pin.entry).map_err(|e| e.to_string())?;
+            let mut bytes = Vec::new();
+            member.take(pin.size + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+            verify(pin, &bytes)?;
+            changes.push((pin.name, bytes));
+        }
+        return Ok(changes);
+    }
+    Err(error)
+}
+
+fn apply_sdk(version: &Path, changes: Vec<(&str, Vec<u8>)>, report: Report<'_>) -> Result<(), String> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let total = changes.len() as u64;
+    for (index, (name, bytes)) in changes.into_iter().enumerate() {
+        let path = version.join(name);
+        let dir = path.parent().ok_or("invalid SDK path")?;
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        if dir.symlink_metadata().map_err(|e| e.to_string())?.is_symlink() {
+            return Err("refusing linked SDK directory".into());
+        }
+        let part = path.with_extension(format!("{}.{}.part", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let mut file = std::fs::File::create_new(&part).map_err(|e| e.to_string())?;
+        let result = file.write_all(&bytes);
+        drop(file);
+        if let Err(e) = result.and_then(|_| std::fs::rename(&part, &path)) {
+            let _ = std::fs::remove_file(&part);
+            return Err(format!("{name}: {e}"));
+        }
+        report("install", index as u64 + 1, total);
+    }
+    Ok(())
+}
+
+pub async fn repair(version: &Path) -> Result<(), String> {
+    import_sdk(version.to_owned(), &|_, _, _| {}, &crate::game_blocks_versions).await
+}
+
+async fn import_sdk(version: PathBuf, report: Report<'_>, before_swap: &(dyn Fn() -> Result<(), String> + Send + Sync)) -> Result<(), String> {
+    if !archive_available() {
+        return Err(DLSS_UNAVAILABLE.into());
+    }
+    report("verify", 0, 1);
+    let target = version.clone();
+    let changes = tauri::async_runtime::spawn_blocking(move || read_sdk(archives(), &target))
+        .await.map_err(|e| e.to_string())??;
+    report("verify", 1, 1);
+    before_swap()?;
+    apply_sdk(&version, changes, report)
+}
+
+pub async fn install_dlss(_client: reqwest::Client, version: PathBuf, report: Report<'_>, before_swap: &(dyn Fn() -> Result<(), String> + Send + Sync)) -> Result<(), String> {
+    import_sdk(version, report, before_swap).await
 }
 
 /// Puts `staging` where `dir` is: the old folder renamed aside first, put back on a failure.
@@ -470,12 +555,36 @@ mod tests {
     }
 
     #[test]
-    fn should_refuse_external_dlss_without_swapping() {
-        let err = tauri::async_runtime::block_on(install_dlss(
-            crate::client().unwrap(), PathBuf::new(), &|_, _, _| panic!("unexpected progress"),
-            &|| panic!("unexpected swap"),
-        )).unwrap_err();
-        assert_eq!(err, DLSS_UNAVAILABLE);
+    fn missing_or_invalid_sdk_never_writes_files() {
+        let root = std::env::temp_dir().join(format!("victory-nv-invalid-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let path = root.join(SDK_ARCHIVE);
+        assert_eq!(read_sdk(std::iter::once(path.clone()), &root).unwrap_err(), DLSS_UNAVAILABLE);
+        std::fs::write(&path, b"wrong bytes").unwrap();
+        assert!(read_sdk(std::iter::once(path), &root).unwrap_err().contains("SHA-256"));
+        assert!(!root.join("dlss").exists() && !root.join("streamline").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "Requires the official local Streamline ZIP"]
+    fn local_streamline_zip() {
+        let archive = PathBuf::from(std::env::var_os("VICTORY_TEST_STREAMLINE_ZIP").unwrap());
+        let root = std::env::temp_dir().join(format!("victory-nv-import-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let read = || read_sdk(std::iter::once(archive.clone()), &root).unwrap();
+        let changes = read();
+        assert_eq!(changes.len(), crate::providers::V22_NVIDIA_FILES.len());
+        apply_sdk(&root, changes, &|_, _, _| {}).unwrap();
+        assert_eq!(dlss_status(&root), "ok");
+        assert!(read().is_empty());
+        std::fs::write(root.join("streamline/sl.common.dll"), b"broken").unwrap();
+        let fixes = read();
+        assert_eq!(fixes.len(), 1);
+        assert_eq!(fixes[0].0, "streamline/sl.common.dll");
+        apply_sdk(&root, fixes, &|_, _, _| {}).unwrap();
+        assert!(read().is_empty());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
